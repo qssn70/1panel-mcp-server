@@ -137,9 +137,16 @@ node dist/index.js --config config.yaml --transport http --host 127.0.0.1 --port
 
 ### 4. Docker Compose 与多架构镜像构建
 
+每次推送至 `main` 分支或发布 `v*` 标签时，GitHub Actions（[.github/workflows/docker.yml](.github/workflows/docker.yml)）会自动构建并发布 `linux/amd64` + `linux/arm64` 双架构镜像至 GHCR：
+
+```sh
+docker pull ghcr.io/qssn70/1panel-mcp-server:latest
+```
+
 准备好根目录的 `config.yaml`（确保 `server.allow_remote_http: true` 且配置了 `server.auth_token: "${MCP_AUTH_TOKEN}"`，并对容器内 `node` 用户可读）与 `.env` 后：
 
 ```sh
+# 本地构建并启动（如需直接使用 GHCR 预构建镜像，可按 docker-compose.yml 注释替换 image）
 docker compose up -d --build
 docker compose ps
 ```

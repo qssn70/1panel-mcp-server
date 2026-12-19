@@ -4,7 +4,9 @@
 # 启动命令为 docker compose up -d --build，查看状态用 docker compose ps。
 services:
   onepanel-mcp:
-    # 默认在宿主机对应的架构上构建。使用已发布的多架构镜像时可删除 build 并替换 image。
+    # 默认在宿主机对应的架构上构建。
+    # 若直接使用 CI 自动发布的 GHCR 多架构镜像（amd64/arm64），可注释掉 build 并改为：
+    # image: ghcr.io/qssn70/1panel-mcp-server:latest
     build:
       context: .
     image: 1panel-mcp-server:local
