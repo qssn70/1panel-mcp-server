@@ -16,8 +16,21 @@ server:
   auth_token: "${MCP_AUTH_TOKEN}"  # 只用 stdio 时可删去此行并将上项改为 false。
   max_output_chars: 1800       # 单次工具输出的字符上限，超限时请分页查询。
 
+# ==============================================================================
+# 多服务器（多台独立 1Panel 社区版 VPS）配置列表
+# ------------------------------------------------------------------------------
+# 1. 想管理几台装有 1Panel 的服务器，就在 panels 下追加几个 `- id:` 条目（无数量上限）。
+# 2. 每台只需在 `.env` 中新增对应的环境变量（如 `PANEL_HK_API_KEY`）并在 `api_key` 中引用。
+# 3. `id` 即调用工具时传入的 `panel_id`，全局唯一；`default: true` 最多只能设 1 台
+#    （仅作只读查询缺省目标，多台面板下的写操作始终要求显式传 `panel_id` 防跨服误操作）。
+# 4. 通过 `tags` 给服务器分组（如 `[prod, hk, web]`），批量工具可按标签一次性并行运维多台。
+# 5. 未安装 1Panel、但已添加到某台 1Panel「主机/终端」中的远程 SSH 服务器无需写在此处，
+#    直接调用 `terminal_ssh_hosts` 获取 `host_id` 即可复用 SSH 连接管理。
+# 6. 除 `id`、`name`、`url`、`api_key` 四项必填外，其余字段均可省略以使用默认值。
+#    更多 3 面板分级权限示例见 examples/config.multi-panel.yaml。
+# ==============================================================================
 panels:
-  # 生产面板无默认路由。多面板写操作必须显式指定 panel_id，批量写操作需明确目标集合。
+  # 第 1 台服务器示例：生产面板（受保护，写操作需人工审批，权限上限 maintenance）
   - id: production
     name: 生产站点
     url: https://prod.example.invalid:8090    # 仅填写面板地址，不附带登录安全入口。
@@ -39,7 +52,7 @@ panels:
       default_port: 22
       connect_timeout_ms: 10000
 
-  # 测试面板作为只读操作的默认目标。最多只有一台面板可设为默认。
+  # 第 2 台服务器示例：测试面板（设为只读默认目标，最多只有一台面板可设为 default: true）
   - id: staging
     name: 测试站点
     url: https://staging.example.invalid:8090
@@ -58,6 +71,15 @@ panels:
       enabled: false
       default_port: 22
       connect_timeout_ms: 10000
+
+  # 新增第 3 台 / 第 N 台服务器的最小模板（取消注释即可继续追加，其余可选字段自动使用默认值）：
+  # - id: vps-hk-01                             # 全局唯一标识，调用工具时作为 panel_id 传入
+  #   name: 香港业务机 01
+  #   url: https://hk01.example.invalid:8090    # 面板地址，不含登录安全入口
+  #   api_key: "${VPS_HK_01_API_KEY}"           # 在 .env 中对应新增 VPS_HK_01_API_KEY=...
+  #   protected: true                           # 生产机建议开启写入审批保护
+  #   tags: [production, hk, web]               # 便于批量运维按标签筛选
+  #   max_permission: maintenance               # 可选：覆盖全局权限上限（readonly/maintenance/admin）
 
 tools:
   # 按需从只读 readonly 提升到维护 maintenance 或管理员 admin。终端执行需要 admin。
