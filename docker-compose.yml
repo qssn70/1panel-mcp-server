@@ -16,7 +16,8 @@ services:
     environment:
       ONEPANEL_MCP_CONFIG: /etc/1panel-mcp/config.yaml
     # 容器内监听所有接口，须在配置中显式允许远程 HTTP 并启用 Bearer 鉴权。
-    command: ["--transport", "http", "--host", "0.0.0.0"]
+    # 如需更改监听地址或端口，在 .env 设置 ONEPANEL_MCP_HOST 和 ONEPANEL_MCP_PORT，探针同步读取。
+    command: ["--transport", "http"]
     ports:
       # 仅发布到宿主机回环地址。远程接入请通过受保护的 HTTPS 反向代理。
       # 默认 MCP 地址为 http://127.0.0.1:3000/mcp，健康探针也使用同一令牌。

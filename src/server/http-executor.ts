@@ -65,9 +65,12 @@ export async function executeHttp(tool: ToolDefinition, args: Record<string, unk
     }
     const { filename, file_base64, ...rest } = body;
     if (typeof filename !== 'string' || !filename) throw new Error('上传必须提供 filename');
-    if (Object.hasOwn(rest, 'file')) throw new Error('请使用 file_base64 指定文件内容');
+    const field = tool.httpSpec.uploadField ?? 'file';
+    if (Object.hasOwn(rest, 'file') || Object.hasOwn(rest, field)) throw new Error('请使用 file_base64 指定文件内容');
     const fields = Object.fromEntries(Object.entries(rest).map(([k, v]) => [k, scalar(v) ? String(v) : JSON.stringify(v)]));
-    return (await panel.uploadFile({ ...base, method, filename, fields, field: 'file',
+    // 分块接口同时读取独立的 filename 表单项和 chunk 文件部分。
+    if (field === 'chunk') fields.filename = filename;
+    return (await panel.uploadFile({ ...base, method, filename, fields, field,
       file: decodeFile(file_base64, 'file_base64') })).data;
   }
   const request: Omit<PanelRequestOptions, 'responseMode'> = { ...base, isWrite: tool.isWrite };

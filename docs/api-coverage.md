@@ -8,17 +8,18 @@
 | --- | ---: |
 | 上游操作 | 850 |
 | 模块 | 60 |
-| 已生成 MCP 工具 | 842 |
+| 已生成 MCP 工具 | 841 |
 | 专用终端工具接管 | 3 |
 | 仅登录会话（excluded_session_only） | 3 |
-| 暂不支持的 WebSocket | 2 |
+| 暂不支持的 WebSocket | 3 |
 
-- 可用 API 覆盖率为 **100%**（845/845），排除仅登录会话和暂不支持的 WebSocket，计入终端接管。
-- 可用 HTTP 接口生成率为 **100%**（842/842）。
-- 仅排除登录会话、保留全部 WebSocket 时，覆盖率为 **99.76%**（845/847）。
+- 可用 API 覆盖率为 **100%**（844/844），排除仅登录会话和暂不支持的 WebSocket，计入终端接管。
+- 可用 HTTP 接口生成率为 **100%**（841/841）。
+- 仅排除登录会话、保留全部 WebSocket 时，覆盖率为 **99.65%**（844/847）。
 
 ## 未生成通用工具的操作
 
+- `GET /core/script/run` 暂不支持此 WebSocket 代理
 - `GET /hosts/terminal/container` 由专用终端工具接管
 - `GET /hosts/terminal/local` 由专用终端工具接管
 - `GET /hosts/terminal/ssh` 由专用终端工具接管
@@ -33,12 +34,12 @@
 | 类别 | 等级 | 工具数 |
 | --- | --- | ---: |
 | 权限 | readonly | 376 |
-| 权限 | maintenance | 27 |
+| 权限 | maintenance | 26 |
 | 权限 | admin | 439 |
 | 风险 | low | 376 |
-| 风险 | medium | 27 |
-| 风险 | high | 412 |
-| 风险 | critical | 27 |
+| 风险 | medium | 26 |
+| 风险 | high | 413 |
+| 风险 | critical | 26 |
 
 ## 模块明细
 
@@ -95,7 +96,7 @@
 | 进程 | process | 4 | 3 | 0 | 0 | 1 |
 | Redis 数据库 | redis | 8 | 8 | 0 | 0 | 0 |
 | 运行环境 | runtime | 25 | 25 | 0 | 0 | 0 |
-| 脚本库 | script | 6 | 6 | 0 | 0 | 0 |
+| 脚本库 | script | 6 | 5 | 0 | 0 | 1 |
 | 远程登录 | ssh | 13 | 13 | 0 | 0 | 0 |
 | SSL 证书 | ssl | 14 | 14 | 0 | 0 | 0 |
 | 系统设置 | system | 52 | 52 | 0 | 0 | 0 |

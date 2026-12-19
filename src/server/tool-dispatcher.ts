@@ -7,7 +7,7 @@ import type { AuditEntry } from '../types/security.js';
 import type { ToolDefinition, ToolHandler } from '../types/tool.js';
 import type { Logger } from '../utils/logger.js';
 import {
-  ApprovalStore, AuditLog, IdempotencyStore, checkPanelPermission, commandRisk,
+  ApprovalStore, AuditLog, IdempotencyStore, checkPanelPermission, commandFields, commandRisk,
   controlKeys, isToolEnabled, protectedRisk, resolveSingle, type Redactor,
 } from '../security/index.js';
 import { batchPanels, batchTools, executeBatch, type BatchArgs, type BatchTerminalExecutor } from '../batch/tools.js';
@@ -50,7 +50,7 @@ function advertised(tool: ToolDefinition): Tool {
   if (!/^[a-zA-Z][a-zA-Z0-9_.-]{0,39}$/.test(tool.name)) throw new Error('工具名无效 ' + tool.name);
   const properties = tool.inputSchema.properties as Args | undefined;
   const gated = tool.isWrite || ['high', 'critical'].includes(tool.riskLevel) ||
-    tool.name === 'batch_api_call' || properties?.command || properties?.input;
+    tool.name === 'batch_api_call' || commandFields.some(key => properties?.[key]);
   const description = tool.description.trim().replace('。', '.');
   const first = description.split('.')[0]!;
   const summary = /[\u3400-\u9fff]/.test(first) ? first : '调用面板工具 ' + tool.name;
@@ -154,8 +154,8 @@ export class ToolDispatcher {
         throw new Error('请在批量工具顶层指定目标及审批信息');
       }
       entry.isWrite = target.isWrite;
-      if (target.permission === 'admin') entry.permission = 'admin';
-      if (target.riskLevel !== 'low') entry.riskLevel = target.riskLevel;
+      entry.permission = target.permission;
+      entry.riskLevel = target.riskLevel;
     }
     if (batch) panels = batchPanels(config, batchArgs, entry.isWrite);
     entry.panelIds = panels.map(p => p.id);
@@ -242,7 +242,8 @@ export class ToolDispatcher {
         return this.invoke(plan, args, entry, signal);
       };
       const { value, cached } = entry.isWrite || args.idempotency_key !== undefined
-        ? await this.idempotency.run(op, execute) : { value: await execute(), cached: false };
+        ? await this.idempotency.run(op, execute, result => !result.isError || (entry.isWrite && result.resultUnknown === true))
+        : { value: await execute(), cached: false };
       output = cached ? { ...value, text: ('命中幂等缓存，未重复执行。\n' + value.text).slice(0, limit) } : value;
       entry.outcome = output.resultUnknown ? 'unknown' : output.isError ? 'error' : 'success';
     } catch (error) {

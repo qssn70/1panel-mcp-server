@@ -3,7 +3,7 @@ import { randomUUID } from 'node:crypto';
 import { once } from 'node:events';
 import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { createServer, type Server } from 'node:http';
-import { tmpdir } from 'node:os';
+import { networkInterfaces, tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createInterface } from 'node:readline';
 import type { Tool } from '@modelcontextprotocol/server';
@@ -130,8 +130,8 @@ async function fixture({ batch = false, readonly = false } = {}) {
 }
 
 function checkCatalog(catalog: Tool[]) {
-  expect(catalog).toHaveLength(862);
-  expect(new Set(catalog.map(t => t.name)).size).toBe(862);
+  expect(catalog).toHaveLength(861);
+  expect(new Set(catalog.map(t => t.name)).size).toBe(861);
   for (const tool of catalog) {
     expect(tool.name).toMatch(/^(?!1panel_)[a-zA-Z][a-zA-Z0-9_.-]{0,39}$/);
     expect(tool.description).toMatch(/\p{Script=Han}/u);
@@ -165,6 +165,18 @@ it('生成工具编码路径，写入经审批后执行一次并审计', async (
   }
 });
 
+it('CA 续签的脚本命中命令规则，审批前不会触达面板', async () => {
+  const f = await fixture();
+  const result = await f.call('ca_websites_renew', {
+    panel_id: 'online', id: 1, domains: 'test.invalid', keyType: 'EC256', time: 1, unit: 'year',
+    execShell: true, shell: 'rm -rf /tmp/test',
+  });
+  expect(result.error).toBe(true);
+  expect(result.text).toContain('等待用户审批');
+  expect(result.text).toContain('递归或强制删除文件');
+  expect(f.requests).toHaveLength(0);
+});
+
 it('终端检查跨服与危险命令，4410 续租后接收退出码，SSH 主机只返回公开字段', async () => {
   const f = await fixture();
   const args = { mode: 'local', command: 'echo reboot', idempotency_key: 'run-once' };
@@ -187,12 +199,19 @@ it('终端检查跨服与危险命令，4410 续租后接收退出码，SSH 主�
   expect(log).not.toMatch(/test-panel-key|host-password|host-key|unlock-me|also-secret/);
 });
 
-it('关闭 HTTP 传输时同步释放活跃终端，重复关闭不会保留连接', async () => {
+it('交互输入触发高危审批，重复关闭 HTTP 同步释放活跃终端', async () => {
   const f = await fixture();
   const args = await f.approve('terminal_session_open', { panel_id: 'online', mode: 'local' }, '受保护');
   const opened = await f.call('terminal_session_open', args);
   expect(opened.error).toBe(false);
   expect(f.ws.clients.size).toBe(1);
+  const pending = await f.call('terminal_session_send', {
+    panel_id: 'online', session_id: JSON.parse(opened.text).id, input: 'reboot', key: 'enter',
+  });
+  expect(pending.error).toBe(true);
+  expect(pending.text).toContain('等待用户审批');
+  expect(pending.text).toContain('关闭或重启主机');
+  expect(f.commands).toHaveLength(0);
   const [socket] = f.ws.clients;
   const closed = once(socket!, 'close');
   await Promise.all([f.service.close(), f.service.close()]);
@@ -255,6 +274,16 @@ it('特殊请求按面板契约发送数组、同名路径字段、登录头和�
   expect(upload.body).toContain('name="file"; filename="demo.csv"');
   expect(upload.body).toContain('name,command');
   expect(upload.body).not.toMatch(/panel_id|approval_id|file_base64/);
+  const chunk = await send('file_chunkupload', {
+    path: '/tmp', filename: 'demo.csv', chunkIndex: 0, chunkCount: 2, file_base64: csv,
+  });
+  expect(chunk.path).toBe('/api/v2/files/chunkupload');
+  expect(chunk.body).toContain('name="chunk"; filename="demo.csv"');
+  expect(chunk.body).toContain('name,command');
+  for (const [key, value] of Object.entries({ path: '/tmp', filename: 'demo.csv', chunkIndex: 0, chunkCount: 2 })) {
+    expect(chunk.body).toContain('name="' + key + '"\r\n\r\n' + value + '\r\n');
+  }
+  expect(chunk.body).not.toMatch(/name="file"|file_base64|approval_id|panel_id/);
   const privateKeyFile = encode('key-content'), certificateFile = encode('cert-content');
   const ssl = await send('ssl_websites_upload_file', { type: 'pem', privateKeyFile, certificateFile });
   expect(ssl.body).toMatch(/name="privateKeyFile"; filename="[^"]+".*key-content/s);
@@ -265,11 +294,10 @@ it('特殊请求按面板契约发送数组、同名路径字段、登录头和�
   }
 });
 
-async function cliConfig() {
+async function cliConfig(server: object = { transport: 'http', auth_token: 'test-mcp-token' }) {
   const path = join(await tempDirectory(), 'config.yaml');
   await writeFile(path, stringify({
-    server: { transport: 'http', auth_token: 'test-mcp-token' }, tools,
-    panels: [{ ...panel, url: 'http://127.0.0.1' }],
+    server, tools, panels: [{ ...panel, url: 'http://127.0.0.1' }],
   }));
   return path;
 }
@@ -315,3 +343,37 @@ it('编译后 CLI 以真实 stdio 收发完整 JSON-RPC，SIGTERM 后零退出�
   expect((await lines.next()).done).toBe(true);
   expect(stderr).not.toMatch(/test-panel-key|test-mcp-token/);
 }, 15000);
+
+const hasIPv6 = Object.values(networkInterfaces()).flat().some(addr => addr?.address === '::1');
+
+it.each([
+  { bind: '127.0.0.1', hosts: ['0.0.0.0', '127.0.0.1'] },
+  ...(hasIPv6 ? [{ bind: '::1', hosts: ['::', '[::]', '::1', '[::1]'] }] : []),
+])('真实 HTTP 子进程和 Bearer 探针共享环境覆盖，监听 $bind 并以 SIGTERM 退出', async ({ bind, hosts }) => {
+  const path = await cliConfig({
+    transport: 'http', host: 'localhost', port: 1, auth_token: '${PROBE_TOKEN}', allow_remote_http: true,
+  });
+  const reserve = createServer().listen(0, bind);
+  await once(reserve, 'listening');
+  const addr = reserve.address();
+  if (!addr || typeof addr === 'string') throw new Error('无可用端口');
+  await new Promise<void>(resolve => reserve.close(() => resolve()));
+  const env = { ...process.env, ONEPANEL_MCP_CONFIG: path, PROBE_TOKEN: 'probe-private-token',
+    ONEPANEL_MCP_HOST: bind, ONEPANEL_MCP_PORT: String(addr.port) };
+  const child = spawn(process.execPath, ['dist/index.js'], { env });
+  const closed = once(child, 'close');
+  onTestFinished(() => {
+    if (child.exitCode === null && child.signalCode === null) child.kill('SIGKILL');
+  });
+  const [log] = await once(child.stderr, 'data');
+  expect(JSON.parse(log.toString()).context).toMatchObject({ host: bind, port: addr.port });
+  const probe = (host: string, token = env.PROBE_TOKEN) => spawnSync(process.execPath, ['dist/healthcheck.js'], {
+    env: { ...env, ONEPANEL_MCP_HOST: host, PROBE_TOKEN: token }, encoding: 'utf8', timeout: 5000,
+  });
+  for (const host of hosts) {
+    expect(probe(host), host).toMatchObject({ status: 0, stdout: '', stderr: '' });
+  }
+  expect(probe(bind, 'wrong-token')).toMatchObject({ status: 1, stdout: '', stderr: '' });
+  child.kill('SIGTERM');
+  expect(await closed).toEqual([0, null]);
+}, 20000);

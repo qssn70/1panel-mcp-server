@@ -1,5 +1,5 @@
 import type { ToolDefinition } from '../types/tool.js';
-import type { Endpoint } from './swagger.js';
+import type { Endpoint, Schema } from './swagger.js';
 
 type Classification = Pick<ToolDefinition, 'isWrite' | 'permission' | 'riskLevel'>;
 
@@ -21,13 +21,21 @@ function readOnly({ method, path, summary = '' }: Endpoint): boolean {
   return queryAction.test(summary) || queryPath.test(route);
 }
 
-export function classify(op: Endpoint, actions: string[] = []): Classification {
+function hasShellInput(schema: Schema): boolean {
+  return Object.entries(schema.properties ?? {}).some(([name, child]) =>
+    ['execShell', 'shell', 'script'].includes(name) || hasShellInput(child)) ||
+    (!!schema.items && hasShellInput(schema.items));
+}
+
+export function classify(op: Endpoint, actions: string[], inputSchema: Schema): Classification {
   if (readOnly(op)) return { isWrite: false, permission: 'readonly', riskLevel: 'low' };
   const route = op.path.toLowerCase();
   const intent = `${route} ${op.summary ?? ''} ${actions.join(' ')}`.toLowerCase();
   const critical = /\b(format|partition|truncate|wipe|restore|recover|rollback|passwd|password|reset|exec|execute|run|reboot|shutdown)\b/.test(intent)
     || /\/(?:system\/restart|settings\/upgrade|cronjobs\/handle|auth\/mfa\/close|firewall\/(?:operate|disable|stop))\b/.test(route);
   if (critical) return { isWrite: true, permission: 'admin', riskLevel: 'critical' };
+  // 依据展开引用后的完整请求结构授权，不依赖调用方是否主动传入脚本。
+  if (hasShellInput(inputSchema)) return { isWrite: true, permission: 'admin', riskLevel: 'high' };
   // 同一个入口支持多种操作时，按最危险的动作授权。
   const destructive = op.method === 'DELETE' || /\b(del|delete|destroy|uninstall|remove|revoke|prune|kill|drop|purge)\b/.test(intent)
     || /\/(apps\/installed\/op|files\/recycle\/clear|toolbox\/clean|vms\/orphans\/clean)$/.test(route);

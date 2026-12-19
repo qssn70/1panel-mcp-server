@@ -8,18 +8,28 @@ specialized_ws_endpoints:
   GET /hosts/terminal/local: delegated_to_specialized_tool
   GET /hosts/terminal/ssh: delegated_to_specialized_tool
   GET /hosts/terminal/container: delegated_to_specialized_tool
+  GET /core/script/run: unsupported_ws
   GET /process/ws: unsupported_ws
   GET /vms/console/ws: unsupported_ws
 
 endpoint_overrides:
-  POST /files/upload: &upload
+  POST /files/upload:
     bodyMode: multipart
     parameters:
       - { in: formData, name: path, type: string, required: true }
       - { in: formData, name: overwrite, type: boolean }
       - { in: formData, name: file_base64, type: string, required: true }
       - { in: formData, name: filename, type: string, required: true }
-  POST /files/chunkupload: *upload
+  POST /files/chunkupload:
+    bodyMode: multipart
+    uploadField: chunk
+    parameters:
+      - { in: formData, name: path, type: string, required: true }
+      - { in: formData, name: filename, type: string, required: true }
+      - { in: formData, name: chunkIndex, type: integer, minimum: 0, required: true }
+      - { in: formData, name: chunkCount, type: integer, minimum: 1, required: true }
+      - { in: formData, name: file_base64, type: string, required: true }
+      - { in: formData, name: overwrite, type: boolean }
   GET /files/download:
     responseMode: binary
     parameters:

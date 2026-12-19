@@ -152,13 +152,15 @@ describe('工具目录', () => {
   });
 
   it('处理 multipart、二进制、嵌套模型、数组请求体和同名参数', () => {
-    for (const path of ['/files/upload', '/files/chunkupload']) {
-      const t = tool('POST ' + path);
-      expect(t.httpSpec?.bodyMode).toBe('multipart');
-      expect(t.inputSchema.required).toEqual(['path', 'file_base64', 'filename']);
-      expect(t.inputSchema.properties).toMatchObject({ overwrite: { type: 'boolean' } });
-      expect(t.inputSchema.properties).not.toHaveProperty('file');
-    }
+    const upload = tool('POST /files/upload');
+    expect(upload.httpSpec?.bodyMode).toBe('multipart');
+    expect(upload.inputSchema.required).toEqual(['path', 'file_base64', 'filename']);
+    expect(upload.inputSchema.properties).toMatchObject({ overwrite: { type: 'boolean' } });
+    expect(upload.inputSchema.properties).not.toHaveProperty('file');
+    const chunk = tool('POST /files/chunkupload');
+    expect(chunk.httpSpec).toMatchObject({ bodyMode: 'multipart', uploadField: 'chunk' });
+    expect(chunk.inputSchema.required).toEqual(['path', 'filename', 'chunkIndex', 'chunkCount', 'file_base64']);
+    expect(chunk.inputSchema.properties).toMatchObject({ chunkIndex: { type: 'integer' }, chunkCount: { type: 'integer' } });
     expect(tool('GET /files/download')).toMatchObject({
       httpSpec: { queryParams: ['path'], bodyMode: 'none', responseMode: 'binary' }, inputSchema: { required: ['path'] },
     });
@@ -180,11 +182,14 @@ describe('工具目录', () => {
       expect(tool(key)).toMatchObject({ permission: 'admin', isWrite: true });
       expect(['high', 'critical']).toContain(tool(key).riskLevel);
     }
-    for (const key of ['GET /core/script/run', 'POST /dashboard/system/restart/{operation}', 'POST /backups/recover',
+    expect(tool('POST /websites/ca/renew')).toMatchObject({
+      name: 'ca_websites_renew', permission: 'admin', riskLevel: 'high', isWrite: true,
+    });
+    for (const key of ['POST /dashboard/system/restart/{operation}', 'POST /backups/recover',
       'POST /databases/change/password', 'POST /core/settings/upgrade']) {
       expect(tool(key)).toMatchObject({ permission: 'admin', riskLevel: 'critical', isWrite: true });
     }
-    for (const key of ['POST /containers/docker/operate', 'POST /backups/backup', 'POST /websites/ca/renew',
+    for (const key of ['POST /containers/docker/operate', 'POST /backups/backup',
       'POST /websites/proxy/clear', 'POST /apps/sync/local']) {
       expect(tool(key)).toMatchObject({ permission: 'maintenance', riskLevel: 'medium', isWrite: true });
     }
@@ -219,9 +224,11 @@ it('按方法对比增删、引用模型里的类型与必填变更，并定位�
 it('逐项核算覆盖率，区分登录会话、终端接管和其他 WebSocket', () => {
   const summary = calculateCoverage(catalog);
   expect(summary).toMatchObject({
-    total: 850, generated: 842, moduleCount: 60, excluded_session_only: 3,
-    delegated_to_specialized_tool: 3, unsupported_ws: 2, coveragePercent: 100, nonSessionPercent: 99.76,
+    total: 850, generated: 841, moduleCount: 60, excluded_session_only: 3,
+    delegated_to_specialized_tool: 3, unsupported_ws: 3, coveragePercent: 100, nonSessionPercent: 99.65,
   });
+  expect(byKey.has('GET /core/script/run')).toBe(false);
+  expect(summary.exceptions).toContainEqual(expect.objectContaining({ key: 'GET /core/script/run', status: 'unsupported_ws' }));
   for (const path of ['generate', 'update', 'keys/reveal']) {
     const key = 'POST /core/auth/api/' + path;
     expect(byKey.has(key)).toBe(false);

@@ -7,7 +7,7 @@ export class IdempotencyStore<T> {
   private readonly cache = new Map<string, Cached<T>>();
   constructor(private readonly ttlSeconds: number, private readonly now = Date.now) {}
 
-  async run(op: Operation, execute: () => Promise<T>) {
+  async run(op: Operation, execute: () => Promise<T>, shouldCache: (value: T) => boolean = () => true) {
     for (const [key, entry] of this.cache) if (entry.expires <= this.now()) this.cache.delete(key);
     const explicit = op.args.idempotency_key;
     const hash = hashArgs(op.args);
@@ -24,7 +24,9 @@ export class IdempotencyStore<T> {
     this.running.add(key);
     try {
       const value = await execute();
-      if (explicit !== undefined) this.cache.set(key, { hash, value, expires: this.now() + this.ttlSeconds * 1000 });
+      if (explicit !== undefined && shouldCache(value)) {
+        this.cache.set(key, { hash, value, expires: this.now() + this.ttlSeconds * 1000 });
+      }
       return { value, cached: false };
     } finally { this.running.delete(key); }
   }

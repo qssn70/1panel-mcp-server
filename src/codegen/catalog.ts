@@ -41,7 +41,7 @@ export function generateCatalog(spec: Swagger, { overlay, locale } = loadConfig(
     const { inputSchema, httpSpec } = normalizeInput(spec, op, overlay.endpoint_overrides[op.key] ?? {},
       key => fieldDescription(key, locale));
     const actions = ['operate', 'operation', 'action'].flatMap(k => inputSchema.properties[k]?.enum?.map(String) ?? []);
-    const policy = classify(op, actions);
+    const policy = classify(op, actions, inputSchema);
     addPanelFields(inputSchema, policy.isWrite);
     tools.push({
       name: toolName(op, slug, names),

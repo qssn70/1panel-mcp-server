@@ -11,7 +11,7 @@ RUN pnpm build && pnpm prune --prod
 
 FROM node:22-alpine AS runtime
 WORKDIR /app
-ENV NODE_ENV=production ONEPANEL_MCP_CONFIG=/etc/1panel-mcp/config.yaml
+ENV NODE_ENV=production ONEPANEL_MCP_HOST=0.0.0.0 ONEPANEL_MCP_CONFIG=/etc/1panel-mcp/config.yaml
 COPY --from=build /app/package.json ./
 COPY --from=build /app/node_modules/ ./node_modules/
 COPY --from=build /app/dist/ ./dist/
@@ -22,4 +22,4 @@ EXPOSE 3000
 HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
   CMD ["node", "dist/healthcheck.js"]
 ENTRYPOINT ["node", "dist/index.js"]
-CMD ["--transport", "http", "--host", "0.0.0.0"]
+CMD ["--transport", "http"]

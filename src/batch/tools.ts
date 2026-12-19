@@ -29,7 +29,7 @@ export const batchTools: readonly ToolDefinition[] = [
   {
     ...common, name: 'batch_api_call', description: '按面板或标签批量调用已启用的面板接口，写操作须审批.',
     searchHint: 'batch api call multiple panels tags operations',
-    permission: 'maintenance', riskLevel: 'medium', isWrite: false,
+    permission: 'readonly', riskLevel: 'low', isWrite: false,
     inputSchema: { ...schema, required: ['tool_name'], properties: {
       ...properties, tool_name: { type: 'string', description: '已启用的 API 工具名' },
       args: { type: 'object', description: '接口参数，不含面板和审批字段' },

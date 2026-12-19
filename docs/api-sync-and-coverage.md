@@ -1,6 +1,6 @@
 # API 同步与覆盖率维护
 
-1Panel MCP Server 的 842 个 1Panel v2 API 工具并非手写维护，而是通过**上游 Swagger 规范抽取 → Overlay 规则修正 → 中文描述与 `searchHint` 本地化 → 工具目录与覆盖率报告生成**流水线自动化产出。当 1Panel 发布新版本时，可以通过仓库内置的 4 个 `spec:*` 脚本快速检测接口变更并重新生成工具目录。
+1Panel MCP Server 的 841 个 1Panel v2 API 工具并非手写维护，而是通过**上游 Swagger 规范抽取 → Overlay 规则修正 → 中文描述与 `searchHint` 本地化 → 工具目录与覆盖率报告生成**流水线自动化产出。当 1Panel 发布新版本时，可以通过仓库内置的 4 个 `spec:*` 脚本快速检测接口变更并重新生成工具目录。
 
 ---
 
@@ -28,7 +28,7 @@ flowchart LR
 | `specs/upstream/swagger-v2.json` | 从 `docs.go` 或运行中 1Panel 面板提取清洗后的标准 Swagger 2.0 JSON。 |
 | `specs/overlay.yaml` | 人工维护的规范修正层：声明仅登录会话接口、WS 端点归类、multipart 上传与 binary 下载参数覆盖。 |
 | `specs/i18n-zh.yaml` | 人工维护的中文本地化词典：模块映射、动词词表、接口中文描述与参数中文说明。 |
-| `src/generated/tools-catalog.json` / `.ts` | 生成的 MCP 工具目录（842 个 API 工具，供运行时加载）。**请勿手改**。 |
+| `src/generated/tools-catalog.json` / `.ts` | 生成的 MCP 工具目录（841 个 API 工具，供运行时加载）。**请勿手改**。 |
 | `src/generated/coverage-summary.json` | 机器可读的覆盖率与权限/风险统计摘要。**请勿手改**。 |
 | `docs/api-coverage.md` | 自动生成的人类可读覆盖率报告。**请勿手改**。 |
 
@@ -163,11 +163,11 @@ pnpm run spec:coverage --input specs/upstream/swagger-v2.json --out docs/api-cov
 [docs/api-coverage.md](api-coverage.md) 面向维护者与运维用户，由 `spec:generate` / `spec:coverage` 自动生成，包含五部分内容：
 
 1. **总体统计与三项覆盖率指标**：
-   - **可用 API 覆盖率**：`(generated + delegated_to_specialized_tool) / (total - excluded_session_only - unsupported_ws)`。当前快照为 **100%（845/845）**。
-   - **可用 HTTP 接口生成率**：`generated / (total - excluded_session_only - unsupported_ws - delegated_to_specialized_tool)`。当前快照为 **100%（842/842）**。
-   - **非 Session 接口覆盖率**：`(generated + delegated_to_specialized_tool) / (total - excluded_session_only)`（保留全部 WS 在分母中）。当前快照为 **99.76%（845/847）**。
-2. **未生成通用工具的操作**：逐条列出 3 个终端接管 WS、2 个暂不支持 WS 和 3 个仅登录会话接口。
-3. **工具权限与风险分布**：汇总 842 个生成工具在 `readonly` / `maintenance` / `admin` 权限与 `low` / `medium` / `high` / `critical` 风险等级下的数量。
+   - **可用 API 覆盖率**：`(generated + delegated_to_specialized_tool) / (total - excluded_session_only - unsupported_ws)`。当前快照为 **100%（844/844）**。
+   - **可用 HTTP 接口生成率**：`generated / (total - excluded_session_only - unsupported_ws - delegated_to_specialized_tool)`。当前快照为 **100%（841/841）**。
+   - **非 Session 接口覆盖率**：`(generated + delegated_to_specialized_tool) / (total - excluded_session_only)`（保留全部 WS 在分母中）。当前快照为 **99.65%（844/847）**。
+2. **未生成通用工具的操作**：逐条列出 3 个终端接管 WS、3 个暂不支持 WS 和 3 个仅登录会话接口。
+3. **工具权限与风险分布**：汇总 841 个生成工具在 `readonly` / `maintenance` / `admin` 权限与 `low` / `medium` / `high` / `critical` 风险等级下的数量。
 4. **模块明细表**：60 个 1Panel 业务模块逐一列出「标识」（即配置 `enabled_modules` / `disabled_modules` 时填写的 `slug`）、接口总数与状态分布。
 5. **调用时需要单独处理的请求**：列出 6 个依赖生成目录与 `http-executor.ts` 协同特殊映射的端点。
 
@@ -180,15 +180,15 @@ pnpm run spec:coverage --input specs/upstream/swagger-v2.json --out docs/api-cov
 | 字段 | 含义 | 当前值（v2.6.1 快照） |
 | --- | --- | --- |
 | `total` | 上游规范操作总数 | `850` |
-| `generated` | 已生成通用 MCP 工具数 | `842` |
+| `generated` | 已生成通用 MCP 工具数 | `841` |
 | `delegated_to_specialized_tool` | 由专用终端工具接管的接口数 | `3` |
 | `excluded_session_only` | 排除的仅登录会话接口数 | `3` |
-| `unsupported_ws` | 暂不支持的 WebSocket 接口数 | `2` |
-| `available` / `covered` / `coveragePercent` | 可用 API 分母、已覆盖数与覆盖百分比 | `845` / `845` / `100` |
-| `http` / `httpPercent` | 可用 HTTP 接口分母与生成率 | `842` / `100` |
-| `nonSession` / `nonSessionPercent` | 排除 Session-Only 后的分母与覆盖率 | `847` / `99.76` |
+| `unsupported_ws` | 暂不支持的 WebSocket 接口数 | `3` |
+| `available` / `covered` / `coveragePercent` | 可用 API 分母、已覆盖数与覆盖百分比 | `844` / `844` / `100` |
+| `http` / `httpPercent` | 可用 HTTP 接口分母与生成率 | `841` / `100` |
+| `nonSession` / `nonSessionPercent` | 排除 Session-Only 后的分母与覆盖率 | `847` / `99.65` |
 | `moduleCount` | 上游业务模块数 | `60` |
-| `permissions` | 生成工具的权限分布对象（`readonly`、`maintenance`、`admin`） | `376` / `27` / `439` |
-| `risks` | 生成工具的风险分布对象（`low`、`medium`、`high`、`critical`） | `376` / `27` / `412` / `27` |
+| `permissions` | 生成工具的权限分布对象（`readonly`、`maintenance`、`admin`） | `376` / `26` / `439` |
+| `risks` | 生成工具的风险分布对象（`low`、`medium`、`high`、`critical`） | `376` / `26` / `413` / `26` |
 | `modules` | 按模块 `slug` 字母序排列的明细对象（含 `label` 与各状态计数） | 60 项 |
-| `exceptions` | 所有非 `generated` 状态的接口条目数组（含 `key`、`module`、`label`、`status`、`reason`） | 8 项 |
+| `exceptions` | 所有非 `generated` 状态的接口条目数组（含 `key`、`module`、`label`、`status`、`reason`） | 9 项 |

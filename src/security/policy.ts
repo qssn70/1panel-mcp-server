@@ -32,8 +32,11 @@ const dangerous: [RegExp, string][] = [
   [/\b(?:chmod|chown)\s+-\w*R\b/, '递归修改文件权限'],
 ];
 
+export const commandFields = ['command', 'input', 'shell', 'script', 'cmd'] as const;
+
 export function commandRisk(args: Record<string, unknown>, patterns: readonly string[]): string | undefined {
-  for (const value of [args.command, args.input]) {
+  for (const key of commandFields) {
+    const value = args[key];
     if (typeof value !== 'string') continue;
     const match = dangerous.find(([pattern]) => pattern.test(value));
     if (match) return match[1];

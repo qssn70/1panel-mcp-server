@@ -5,7 +5,8 @@ import { mkdtemp, readFile, rm } from 'node:fs/promises';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { setTimeout as delay } from 'node:timers/promises';
-import { expect, it } from 'vitest';
+import { expect, it, vi } from 'vitest';
+import { NodeStreamableHTTPServerTransport } from '@modelcontextprotocol/node';
 import { StdioServerTransport } from '@modelcontextprotocol/server/stdio';
 import type { Tool } from '@modelcontextprotocol/server';
 import { configSchema } from '../../src/types/config.js';
@@ -224,4 +225,28 @@ it('HTTP 关闭时等待正在处理的工具请求完成', async () => {
     expect((await response.json()).result.content[0].text).toContain('healthy');
     await stopped;
   } finally { await transport.close(); }
+});
+
+it('有状态 HTTP 并发初始化受上限约束，闲置会话定时关闭并归还名额', async () => {
+  const app = application('http://127.0.0.1', '', false);
+  const close = vi.spyOn(NodeStreamableHTTPServerTransport.prototype, 'close');
+  const service = await startHttpTransport(app, { sessionIdleTimeoutMs: 250, maxSessions: 1 });
+  const post = (id?: string) => fetch(url(service.server) + '/rpc', {
+    method: 'POST', headers: {
+      ...auth, Accept: 'application/json, text/event-stream', 'Content-Type': 'application/json',
+      ...(id && { 'Mcp-Session-Id': id, 'MCP-Protocol-Version': init.protocolVersion }),
+    },
+    body: JSON.stringify({ id: 1, jsonrpc: '2.0', method: id ? 'tools/list' : 'initialize', params: id ? {} : init }),
+  });
+  try {
+    const responses = await Promise.all([post(), post()]);
+    expect(responses.map(r => r.status).sort()).toEqual([200, 429]);
+    const id = responses.find(r => r.ok)!.headers.get('mcp-session-id')!;
+    expect(id).toBeTruthy();
+    expect((await post(id)).status).toBe(200);
+    // 不发送额外请求也必须真正关闭 SDK 传输。
+    await vi.waitFor(() => expect(close).toHaveBeenCalledOnce(), { timeout: 2000 });
+    expect((await post(id)).status).toBe(404);
+    expect((await post()).status).toBe(200);
+  } finally { await service.close(); }
 });

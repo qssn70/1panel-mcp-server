@@ -1365,63 +1365,6 @@
     }
   },
   {
-    "name": "script_core_run",
-    "module": "script",
-    "description": "运行脚本. [script]",
-    "searchHint": "script library core run exec execute",
-    "isWrite": true,
-    "permission": "admin",
-    "riskLevel": "critical",
-    "requiresPanel": true,
-    "inputSchema": {
-      "type": "object",
-      "properties": {
-        "cols": {
-          "type": "integer",
-          "description": "列数"
-        },
-        "rows": {
-          "type": "integer",
-          "description": "行数"
-        },
-        "script_id": {
-          "type": "integer",
-          "description": "脚本ID"
-        },
-        "operateNode": {
-          "type": "string",
-          "description": "操作节点"
-        },
-        "panel_id": {
-          "type": "string",
-          "description": "目标 1Panel 面板 ID；多面板写操作必填，单面板或只读可省略使用默认面板"
-        },
-        "approval_id": {
-          "type": "string",
-          "description": "高风险操作二次确认令牌"
-        },
-        "idempotency_key": {
-          "type": "string",
-          "description": "防重复执行幂等键"
-        }
-      },
-      "required": []
-    },
-    "httpSpec": {
-      "method": "GET",
-      "path": "/core/script/run",
-      "pathParams": [],
-      "queryParams": [
-        "cols",
-        "rows",
-        "script_id",
-        "operateNode"
-      ],
-      "bodyMode": "none",
-      "responseMode": "json"
-    }
-  },
-  {
     "name": "app_core_settings_store_config_get",
     "module": "app",
     "description": "查看应用商店配置. [app]",
@@ -24697,17 +24640,27 @@
           "type": "string",
           "description": "路径"
         },
-        "overwrite": {
-          "type": "boolean",
-          "description": "是否覆盖已有文件"
+        "filename": {
+          "type": "string",
+          "description": "上传文件名"
+        },
+        "chunkIndex": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "当前分块序号"
+        },
+        "chunkCount": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "文件分块总数"
         },
         "file_base64": {
           "type": "string",
           "description": "文件内容的 Base64 编码"
         },
-        "filename": {
-          "type": "string",
-          "description": "上传文件名"
+        "overwrite": {
+          "type": "boolean",
+          "description": "是否覆盖已有文件"
         },
         "panel_id": {
           "type": "string",
@@ -24724,8 +24677,10 @@
       },
       "required": [
         "path",
-        "file_base64",
-        "filename"
+        "filename",
+        "chunkIndex",
+        "chunkCount",
+        "file_base64"
       ]
     },
     "httpSpec": {
@@ -24733,6 +24688,7 @@
       "path": "/files/chunkupload",
       "pathParams": [],
       "queryParams": [],
+      "uploadField": "chunk",
       "bodyMode": "multipart",
       "responseMode": "json"
     }
@@ -39815,8 +39771,8 @@
     "description": "使用 CA 续签证书. [ca]",
     "searchHint": "ca website websites renew obtain ssl https certificate cert site web",
     "isWrite": true,
-    "permission": "maintenance",
-    "riskLevel": "medium",
+    "permission": "admin",
+    "riskLevel": "high",
     "requiresPanel": true,
     "inputSchema": {
       "type": "object",

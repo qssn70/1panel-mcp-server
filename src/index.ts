@@ -7,8 +7,8 @@ import { logger } from './utils/logger.js';
 const help = `用法：1panel-mcp-server [选项]
   --config <路径>          配置文件，默认读取 ONEPANEL_MCP_CONFIG 或 config.yaml
   --transport stdio|http  覆盖配置中的传输方式
-  --host <地址>           覆盖 HTTP 监听地址
-  --port <端口>           覆盖 HTTP 监听端口（1–65535）
+  --host <地址>           覆盖 HTTP 监听地址（优先于 ONEPANEL_MCP_HOST）
+  --port <端口>           覆盖 HTTP 监听端口（1–65535，优先于 ONEPANEL_MCP_PORT）
   --check-config          仅校验配置并将脱敏摘要写入标准错误
   --help, -h              显示帮助
   --version, -v           显示版本

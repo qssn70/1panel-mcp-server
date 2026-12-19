@@ -128,3 +128,16 @@ it('高风险审批前先按目标工具权限校验，无写入的批量查询�
   expect(request).toHaveBeenCalledOnce();
   await deps.panelManager.close();
 });
+
+it('只读全局和只读面板可批量查询，仍拒绝越权写入', async () => {
+  const { deps, request } = setup();
+  deps.config.tools.max_permission = 'readonly';
+  deps.config.panels[0]!.max_permission = 'readonly';
+  deps.generatedTools.push({ ...api, name: 'app_read', permission: 'readonly', riskLevel: 'low', isWrite: false });
+  const dispatcher = new ToolDispatcher(deps);
+  const call = (tool_name: string) => dispatcher.dispatch('batch_api_call', { tool_name, args: { id: 2 }, panel_ids: ['one'] });
+  expect(JSON.parse((await call('app_read')).text)).toMatchObject({ succeeded: 1, failed: 0 });
+  expect((await call(api.name)).isError).toBe(true);
+  expect(request).toHaveBeenCalledOnce();
+  await deps.panelManager.close();
+});

@@ -100,7 +100,7 @@ node dist/index.js --config config.yaml --check-config
 
 | 字段 | 类型 | 默认值 | 说明与约束 |
 | --- | --- | --- | --- |
-| `max_permission` | `'readonly' \| 'maintenance' \| 'admin'` | `'readonly'` | 全局暴露的工具最高权限等级。默认最小权限仅暴露只读工具。终端命令执行（`terminal_exec` 等）和 `approval_approve` 需要 `admin`。 |
+| `max_permission` | `'readonly' \| 'maintenance' \| 'admin'` | `'readonly'` | 全局暴露的工具最高权限等级。默认最小权限仅暴露只读工具。`approval_approve` 需要 `maintenance`，终端命令执行（`terminal_exec` 等）需要 `admin`。 |
 | `enabled_modules` | `string[]`（可选） | 未设置（允许所有模块） | 模块白名单。一旦设置，仅属于所列模块的工具会被启用；**如需使用面板管理、审批、审计或批量工具，请记得把 `panel`、`approval`、`audit`、`batch` 一并列入**。 |
 | `disabled_modules` | `string[]`（可选） | 未设置 | 模块黑名单。**黑名单优先级高于白名单**。 |
 | `allow_tools` | `string[]`（可选） | 未设置（允许所有工具） | 工具名白名单，支持 glob 通配符（使用 Node.js `path.matchesGlob`，如 `panel_*`、`docker_*`）。 |

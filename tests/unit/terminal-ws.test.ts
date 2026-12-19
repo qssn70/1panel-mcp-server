@@ -209,6 +209,7 @@ it.each([[4404, '不存在'], [4409, '抢占']] as const)('明确报告不可恢
 
 it('意外断连按原会话恢复，续租无首帧时受总宽限期约束', async () => {
   const f = await fixture({ revalidate_grace_ms: 140 });
+  const request = vi.spyOn(f.panel, 'request').mockResolvedValue({ status: 200, code: 200, message: '', data: null });
   const client = f.client();
   await client.connect();
   f.sockets[0]!.terminate();
@@ -219,6 +220,7 @@ it('意外断连按原会话恢复，续租无首帧时受总宽限期约束', a
   f.sockets[1]!.close(4410);
   await waitFor(() => expect(client.getState()).toBe('failed'));
   expect(f.sockets).toHaveLength(3);
+  expect(request).toHaveBeenCalledOnce();
 });
 
 it('会话排他配额、跨面板隔离、快捷键、分页、脱敏及空闲回收', async () => {
@@ -362,4 +364,37 @@ it('任务流超过环形缓冲区时旧游标明确截断，PEM 头被覆盖也
     exitCode: 9, status: 'failed', truncated: true, output: expect.stringContaining('尾部'),
   }));
   expect(m.getTaskStatus('p', id).output).not.toContain('content');
+});
+
+it('1006 重连期间收到 4410，下一次握手携带原会话和续租标记', async () => {
+  const f = await fixture();
+  const client = f.client();
+  cleanup.push(async () => client.close());
+  f.connected = (ws, index) => {
+    if (index === 1) ws.close(4410);
+    else ws.send(f.hello);
+  };
+  await client.connect();
+  f.sockets[0]!.terminate();
+  await waitFor(() => {
+    expect(f.requests).toHaveLength(3);
+    expect(client.getState()).toBe('active');
+  });
+  expect(query(f.requests[1]!).has('terminalRevalidate')).toBe(false);
+  expect(Object.fromEntries(query(f.requests[2]!))).toMatchObject({ session: f.remote, terminalRevalidate: '1' });
+});
+
+it('恢复超时仅尝试释放一次脱离的会话，远端清理失败不影响本地关闭', async () => {
+  const f = await fixture({ revalidate_grace_ms: 120 });
+  const request = vi.spyOn(f.panel, 'request').mockRejectedValue(new Error('面板离线'));
+  const client = f.client();
+  await client.connect();
+  f.connected = ws => ws.close(4410);
+  f.sockets[0]!.terminate();
+  await waitFor(() => expect(client.getState()).toBe('failed'));
+  client.close();
+  client.close();
+  expect(request).toHaveBeenCalledExactlyOnceWith({
+    method: 'POST', path: '/hosts/terminal/sessions/close', isWrite: true, body: { id: f.remote },
+  });
 });

@@ -23,7 +23,7 @@ export const builtinTools: readonly ToolDefinition[] = [
     searchHint: 'list pending approval requests', inputSchema: { ...schema, properties: {} },
   },
   {
-    ...base, module: 'approval', name: 'approval_approve', permission: 'admin', riskLevel: 'medium',
+    ...base, module: 'approval', name: 'approval_approve', permission: 'maintenance', riskLevel: 'medium',
     description: '仅在用户明确同意后批准审批单，随后须携带原参数及审批编号重试.',
     searchHint: 'approve pending operation confirmation', inputSchema: approvalSchema,
   },

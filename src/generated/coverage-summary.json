@@ -1,27 +1,27 @@
 {
   "total": 850,
-  "generated": 842,
+  "generated": 841,
   "delegated_to_specialized_tool": 3,
   "excluded_session_only": 3,
-  "unsupported_ws": 2,
-  "available": 845,
-  "covered": 845,
+  "unsupported_ws": 3,
+  "available": 844,
+  "covered": 844,
   "coveragePercent": 100,
   "nonSession": 847,
-  "nonSessionPercent": 99.76,
-  "http": 842,
+  "nonSessionPercent": 99.65,
+  "http": 841,
   "httpPercent": 100,
   "moduleCount": 60,
   "permissions": {
     "readonly": 376,
-    "maintenance": 27,
+    "maintenance": 26,
     "admin": 439
   },
   "risks": {
     "low": 376,
-    "medium": 27,
-    "high": 412,
-    "critical": 27
+    "medium": 26,
+    "high": 413,
+    "critical": 26
   },
   "modules": {
     "acme": {
@@ -435,10 +435,10 @@
     "script": {
       "label": "脚本库",
       "total": 6,
-      "generated": 6,
+      "generated": 5,
       "delegated_to_specialized_tool": 0,
       "excluded_session_only": 0,
-      "unsupported_ws": 0
+      "unsupported_ws": 1
     },
     "ssh": {
       "label": "远程登录",
@@ -506,6 +506,12 @@
     }
   },
   "exceptions": [
+    {
+      "key": "GET /core/script/run",
+      "module": "script",
+      "label": "脚本库",
+      "status": "unsupported_ws"
+    },
     {
       "key": "GET /hosts/terminal/container",
       "module": "terminal",

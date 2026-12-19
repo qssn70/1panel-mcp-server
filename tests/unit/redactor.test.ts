@@ -8,7 +8,7 @@ describe('敏感信息脱敏', () => {
     const keys = [
       'password', 'dbPassWd', 'sshPrivateKey', 'private_key', 'pass_phrase', 'passPhrase',
       'ApiKey', 'api_key', 'secretId', 'aToken', 'AUTHORIZATION', 'Access_Key', 'accessKey',
-      '1Panel-Token', 'Set-Cookie',
+      '1Panel-Token', 'Set-Cookie', 'credential', 'eabHmacKey', 'hmac_key', 'clientKey', 'mfaSession',
     ];
     const fields = Object.fromEntries(keys.map(key => [key, { raw: 'hidden' }]));
     const obj: Record<string, unknown> = { rows: [fields, fields], ok: true };
@@ -42,4 +42,19 @@ describe('敏感信息脱敏', () => {
     expect(line.trim()).not.toMatch(/hidden|example-private|\n/);
     expect(JSON.parse(line)).toMatchObject({ level: 'warn', context: { cookie: '[REDACTED]' } });
   });
+});
+
+it('文本文件和错误中的敏感赋值统一脱敏，保留普通统计项', () => {
+  const redactor = new Redactor();
+  const content = [
+    'DB_PASSWORD=hidden1 hidden-tail', 'api_key = "hidden2 with spaces"', "secret: 'hidden3 value'",
+    'token=hidden4', 'credential: hidden5', 'clientKey=hidden6', 'mfaSession: hidden7',
+    'eabHmacKey=hidden8', 'Key_reads=23', 'keyspace_hits: 42',
+  ].join('\n');
+  const stats = { Key_reads: 23, keyspace_hits: 42 };
+  const result = redactor.redact({ content, stats, error: new Error('error: password=hidden9') });
+  expect(result.redactedCount).toBe(9);
+  expect(redactor.redactText('{"message":"token=hidden"}')).not.toContain('hidden');
+  expect(JSON.stringify(result.value)).not.toContain('hidden');
+  expect(result.value).toMatchObject({ stats, content: expect.stringContaining('Key_reads=23\nkeyspace_hits: 42') });
 });

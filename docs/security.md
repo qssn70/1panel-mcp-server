@@ -6,15 +6,15 @@
 
 ## 一、三级权限模型
 
-所有 862 个工具均标注了明确的权限等级（从低到高）：`readonly` < `maintenance` < `admin`。
+所有 861 个工具均标注了明确的权限等级（从低到高）：`readonly` < `maintenance` < `admin`。
 
 | 权限等级 | 定位 | 典型工具范围 |
 | --- | --- | --- |
-| `readonly`（默认） | 只读查询与诊断 | 376 个只读 API 工具（如概览、列表、日志查询、状态监控）、`panel_list`、`panel_health_check`、`approval_list_pending`、`audit_query`、`batch_health_check`、`terminal_session_read`、`terminal_session_list`、`terminal_task_status`、`terminal_ssh_hosts`。 |
-| `maintenance` | 常规运维启停与控制 | 27 个维护类 API 工具（如网站启停 `website_operate`、SSL 续签、备份/同步等）、`batch_api_call`（基础等级；若嵌套调用 `admin` 接口会动态升级为 `admin`）、`approval_reject`、`terminal_session_resize`、`terminal_session_close`、`terminal_task_cancel`。 |
-| `admin` | 变更配置、删除与终端执行 | 439 个管理类 API 工具（创建/修改/删除资源、容器操作 `docker_operate`、防火墙/SSH/认证/磁盘管理等）、`terminal_exec`、`terminal_session_open`、`terminal_session_send`、`terminal_task_start`、`batch_terminal_exec`、`approval_approve`。 |
+| `readonly`（默认） | 只读查询与诊断 | 376 个只读 API 工具（如概览、列表、日志查询、状态监控）、`panel_list`、`panel_health_check`、`approval_list_pending`、`audit_query`、`batch_health_check`、`batch_api_call`（基础可见等级；实际执行时动态对齐目标工具权限与各面板上限）、`terminal_session_read`、`terminal_session_list`、`terminal_task_status`、`terminal_ssh_hosts`。 |
+| `maintenance` | 常规运维启停与控制 | 26 个维护类 API 工具（如网站启停 `website_operate`、备份/同步等）、`approval_approve`、`approval_reject`、`terminal_session_resize`、`terminal_session_close`、`terminal_task_cancel`。 |
+| `admin` | 变更配置、删除与终端执行 | 439 个管理类 API 工具（创建/修改/删除资源、容器操作 `docker_operate`、含自定义 Shell 参数的接口、防火墙/SSH/认证/磁盘管理等）、`terminal_exec`、`terminal_session_open`、`terminal_session_send`、`terminal_task_start`、`batch_terminal_exec`。 |
 
-> 上述 API 分布来自 `src/generated/coverage-summary.json`（376 + 27 + 439 = 842 个生成工具），加上 6 个内置工具、3 个批量工具与 11 个终端工具，合计 862 个工具。
+> 上述 API 分布来自 `src/generated/coverage-summary.json`（376 + 26 + 439 = 841 个生成工具），加上 6 个内置工具、3 个批量工具与 11 个终端工具，合计 861 个工具。
 
 ### 全局权限与单面板权限组合
 
@@ -23,7 +23,7 @@
 - **最小权限建议**：
   - 初次接入先保持全局 `readonly`，跑通面板连通性、巡检与 Tool Search 后再按需提升。
   - 生产面板建议设置 `protected: true`，并按实际需求把生产面板的 `max_permission` 限制在 `readonly` 或 `maintenance`，仅在测试面板开放 `admin`。
-  - 注意：`approval_approve` 工具本身需要 `admin` 权限才会暴露。若全局仅开放到 `maintenance` 但需要对受保护面板执行 `maintenance` 级写操作，可使用快捷审批路径（在原工具重试时传 `approval_id` + `confirm_approved: true`），无需调用 `approval_approve`。
+  - `approval_approve` 的权限门槛为 `maintenance`，在维护档位与管理员档位均可使用标准两步审批，且执行目标工具时仍会进行完整的权限与面板校验。
 
 ---
 
@@ -58,8 +58,8 @@
 
 | 路径 | 操作步骤 | 适用场景 |
 | --- | --- | --- |
-| **标准两步审批** | 1. （可选）调用 `approval_list_pending` 查看待审批单。<br>2. 用户明确同意后，调用 `approval_approve`（传入 `approval_id`）。<br>3. 携带**完全相同的原业务参数**及 `approval_id` 重试原工具。 | 适合全局具备 `admin` 权限、希望把“批准”与“执行”拆分为两条独立审计记录的场景。 |
-| **微信快捷确认** | 用户明确同意后，直接携带**完全相同的原业务参数**、`approval_id` 与 `confirm_approved: true` 重试原工具。 | 减少微信对话轮次；也适用于全局权限为 `maintenance`（未暴露 `approval_approve`）时确认受保护面板的维护写入。 |
+| **标准两步审批** | 1. （可选）调用 `approval_list_pending` 查看待审批单。<br>2. 用户明确同意后，调用 `approval_approve`（传入 `approval_id`）。<br>3. 携带**完全相同的原业务参数**及 `approval_id` 重试原工具。 | 适合希望把“批准”与“执行”拆分为两条独立审计记录的场景（需 `maintenance` 及以上权限）。 |
+| **微信快捷确认** | 用户明确同意后，直接携带**完全相同的原业务参数**、`approval_id` 与 `confirm_approved: true` 重试原工具。 | 减少微信对话轮次，适合移动端即时运维确认。 |
 
 用户拒绝时，可调用 `approval_reject`（需要 `maintenance` 权限）立即作废审批单，或等待 TTL 自然过期。
 

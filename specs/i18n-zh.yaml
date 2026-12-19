@@ -1875,6 +1875,8 @@ fields:
   privateKeyFile: 私钥文件（Base64编码）
   certificateFile: 证书文件（Base64编码）
   routes: 路由列表
+  chunkIndex: 当前分块序号
+  chunkCount: 文件分块总数
   file_base64: 文件内容的 Base64 编码
   filename: 上传文件名
   request: 请求数据

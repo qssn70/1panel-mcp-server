@@ -65,5 +65,10 @@ export async function loadConfig(path: string, env: Env = process.env, redactor 
   let yaml: string;
   try { yaml = await readFile(path, 'utf8'); }
   catch { throw new Error('无法读取配置文件，请检查文件路径和访问权限'); }
-  return parseConfig(yaml, env, redactor, overrides);
+  // CLI 与独立健康探针共享环境覆盖，显式命令行参数优先。
+  return parseConfig(yaml, env, redactor, {
+    ...(env.ONEPANEL_MCP_HOST !== undefined && { host: env.ONEPANEL_MCP_HOST }),
+    ...(env.ONEPANEL_MCP_PORT !== undefined && { port: env.ONEPANEL_MCP_PORT }),
+    ...overrides,
+  });
 }

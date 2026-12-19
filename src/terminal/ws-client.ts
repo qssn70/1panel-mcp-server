@@ -145,16 +145,20 @@ export class TerminalWsClient extends Transport {
       this.#socket = undefined;
       clearTimeout(this.#handshake);
       clearInterval(this.#heartbeat);
+      // 已正常关闭、已过期或已交由其他客户端接管，不再拥有远端会话。
+      if (code === 1000 || code === 4404 || code === 4409) this.remoteSessionId = undefined;
       if (code === 4404) return this.#stop(new Error('终端会话不存在或已过期（4404）'));
       if (code === 4409) return this.#stop(new Error('终端会话已被其他客户端抢占（4409）'));
       if (code === 1000) return this.#stop();
       if (!this.remoteSessionId) return this.#stop(new WsUnavailableError());
       if (this.state === 'active') {
-        this.state = code === 4410 ? 'revalidating' : 'reconnecting';
+        this.state = 'reconnecting';
         // 整轮恢复共享一个截止时间，重试及等待首帧不会延长宽限期。
         this.#deadline = setTimeout(() => this.#stop(new Error('终端会话续租或重连超时')),
           Math.min(30_000, this.options.revalidateGraceMs));
       }
+      // 恢复握手也可能被要求续租。沿用首次断线的截止时间。
+      if (code === 4410) this.state = 'revalidating';
       const backoff = Math.min(2000, (this.options.retryMs ?? 100) * 2 ** this.#attempt++);
       this.#retry = setTimeout(() => this.#dial(), Math.min(backoff, this.options.revalidateGraceMs / 4));
     });
@@ -178,6 +182,7 @@ export class TerminalWsClient extends Transport {
   }
 
   #stop(error?: Error) {
+    if (this.state === 'closed' || this.state === 'failed') return;
     clearInterval(this.#heartbeat);
     clearTimeout(this.#deadline);
     clearTimeout(this.#retry);
@@ -185,17 +190,17 @@ export class TerminalWsClient extends Transport {
     this.#queue.length = this.#queuedBytes = 0;
     const socket = this.#socket;
     this.#socket = undefined;
+    // 已脱离或正在恢复的连接没有完成会话附着，不能只依赖 WS 的正常关闭帧。
+    const detached = this.state !== 'active' || socket?.readyState !== WebSocket.OPEN;
+    if (this.remoteSessionId && detached) {
+      const id = this.remoteSessionId;
+      this.remoteSessionId = undefined;
+      void this.panel.request({ method: 'POST', path: '/hosts/terminal/sessions/close',
+        body: { id }, isWrite: true }).catch(() => {});
+    }
     socket?.close(1000);
     this.finish(error);
   }
 
-  close() {
-    if (this.remoteSessionId && (this.state === 'revalidating' || this.state === 'reconnecting' ||
-        (this.state === 'active' && this.#socket?.readyState !== WebSocket.OPEN))) {
-      // 脱离期间没有已附着的 WS 可以发送 1000。
-      void this.panel.request({ method: 'POST', path: '/hosts/terminal/sessions/close',
-        body: { id: this.remoteSessionId }, isWrite: true }).catch(() => {});
-    }
-    this.#stop();
-  }
+  close() { this.#stop(); }
 }

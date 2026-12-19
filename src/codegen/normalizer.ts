@@ -116,6 +116,7 @@ export function normalizeInput(spec: Swagger, op: Endpoint, override: Override, 
     || op.responses?.['200']?.schema?.type === 'file';
   const httpSpec: ToolHttpSpec = {
     method: op.method, path: op.path, pathParams, queryParams,
+    ...(override.uploadField && { uploadField: override.uploadField }),
     bodyMode: override.bodyMode ?? (multipart ? 'multipart' : parameters.some(p => p.in === 'body') ? 'json' : 'none'),
     responseMode: override.responseMode ?? (binary ? 'binary' : 'json'),
   };

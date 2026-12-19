@@ -11,6 +11,7 @@ import {
   hashArgs, isToolEnabled, protectedRisk, resolveBatch, resolveSingle,
 } from '../../src/security/index.js';
 import { Logger } from '../../src/utils/logger.js';
+import { ToolDispatcher } from '../../src/server/tool-dispatcher.js';
 import { builtinHandlers } from '../../src/server/builtin-tools.js';
 import { formatResult, failure } from '../../src/server/formatter.js';
 import { PanelApiError } from '../../src/types/panel.js';
@@ -57,7 +58,11 @@ it('命令与交互输入均匹配内置和自定义风险规则', () => {
   expect(commandRisk({ command: 'sudo rm -rf /tmp/test' }, [])).toContain('删除');
   expect(commandRisk({ input: 'reboot\n' }, [])).toContain('重启');
   expect(commandRisk({ command: 'date', input: 'deploy production' }, ['deploy\\s+prod'])).toContain('配置');
-  expect(commandRisk({ command: 'uptime' }, [])).toBeUndefined();
+  for (const key of ['shell', 'script', 'cmd']) {
+    expect(commandRisk({ [key]: 'rm -rf /tmp/test' }, [])).toContain('删除');
+    expect(commandRisk({ [key]: 'deploy production' }, ['deploy'])).toContain('配置');
+  }
+  expect(commandRisk({ command: 'uptime', shell: true, script: null }, [])).toBeUndefined();
 });
 
 const op = { toolName: 'file_edit', panelIds: ['east'], args: { nested: { z: 1, a: [1, 2] } } };
@@ -178,4 +183,35 @@ it('去掉排版空白即可容纳的 JSON 不丢字段', () => {
   const data = Array.from({ length: 6 }, (_, i) => ({ i }));
   const result = formatResult({ ok: true, data }, new Redactor(), 60);
   expect(JSON.parse(result.text)).toEqual(data);
+});
+
+it('维护权限可批准写入；熔断前置失败不缓存，重新审批后成功或结果未知均防重', async () => {
+  const cfg = configSchema.parse({ panels: [config.panels[0]], tools: { max_permission: 'maintenance' },
+    security: { audit: { enabled: false } } });
+  const panelManager = new MultiPanelManager(cfg.panels);
+  const adapter = panelManager.resolvePanel('east', { isWrite: true });
+  const request = vi.spyOn(adapter, 'request')
+    .mockRejectedValueOnce(new PanelApiError('熔断中', 'CIRCUIT_OPEN'))
+    .mockResolvedValueOnce({ status: 200, code: 200, message: '', data: 'done' })
+    .mockRejectedValueOnce(new PanelApiError('超时', 'TIMEOUT', 504, true));
+  const dispatcher = new ToolDispatcher({ config: cfg, panelManager, logger: new Logger(), redactor: new Redactor(),
+    generatedTools: [{ ...tool, httpSpec: { method: 'POST', path: '/files', pathParams: [], queryParams: [],
+      bodyMode: 'json', responseMode: 'json' } }] });
+  const call = (key: string, approval_id?: string) => dispatcher.dispatch(tool.name, {
+    idempotency_key: key, ...(approval_id && { approval_id }),
+  });
+  async function approved(key: string) {
+    const approval_id = (await call(key)).text.match(/apr_\w+/)?.[0];
+    expect(approval_id).toBeTruthy();
+    expect((await dispatcher.dispatch('approval_approve', { approval_id })).isError).toBe(false);
+    return call(key, approval_id);
+  }
+  try {
+    expect((await approved('retry')).text).toContain('熔断中');
+    expect((await approved('retry')).text).toBe('done');
+    expect((await call('retry')).text).toContain('命中幂等缓存');
+    expect((await approved('unknown')).resultUnknown).toBe(true);
+    expect((await call('unknown')).text).toContain('命中幂等缓存');
+    expect(request).toHaveBeenCalledTimes(3);
+  } finally { await panelManager.close(); }
 });

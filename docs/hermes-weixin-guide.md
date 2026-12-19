@@ -65,7 +65,7 @@ mcp_servers:
 
 ## 二、Hermes 原生 Tool Search 深度适配原理
 
-当服务端开放全部 1Panel v2 能力时，工具总数可达 **862 个**（842 个生成 API 工具 + 11 个终端工具 + 3 个批量工具 + 6 个内置安全与管理工具）。为确保 Hermes 原生 Tool Search 在数百个工具中保持高召回率与低 Token 占用，本服务端在工具元信息设计上遵循以下约束：
+当服务端开放全部 1Panel v2 能力时，工具总数可达 **861 个**（841 个生成 API 工具 + 11 个终端工具 + 3 个批量工具 + 6 个内置安全与管理工具）。为确保 Hermes 原生 Tool Search 在数百个工具中保持高召回率与低 Token 占用，本服务端在工具元信息设计上遵循以下约束：
 
 ### 1. 工具名 ≤ 40 字符且不含冗余 `1panel_` 前缀
 
@@ -76,7 +76,7 @@ mcp_servers:
 ### 2. 中文摘要 + `_meta["anthropic/searchHint"]` 双轨检索
 
 - **面向人机可读的简体中文描述**：所有工具的 `description` 在第一个英文句点（`.`）之前都提供不超过 60 字符的精简简体中文摘要（例如 `查询容器日志. [docker]`、`按面板或标签批量巡检健康状态、熔断状态和响应延迟.`），便于模型理解业务含义，也便于向微信用户解释即将执行的操作。
-- **解决 ASCII 分词问题的 `searchHint`**：许多客户端的原生 Tool Search 检索器以英文/ASCII 词元分词为主，纯中文描述容易导致搜索漏召回。因此，全部 862 个工具都会在 MCP 工具定义中附带：
+- **解决 ASCII 分词问题的 `searchHint`**：许多客户端的原生 Tool Search 检索器以英文/ASCII 词元分词为主，纯中文描述容易导致搜索漏召回。因此，全部 861 个工具都会在 MCP 工具定义中附带：
   ```json
   "_meta": {
     "anthropic/searchHint": "docker container operate start stop restart op lifecycle ..."

@@ -6,8 +6,8 @@
 
 ## 核心特性
 
-- **全量 1Panel v2 工具覆盖（共 862 个 MCP 工具）**
-  - **842 个自动生成的 1Panel v2 API 工具**：基于 1Panel v2.6.1 上游规范覆盖 60 个业务模块，可用 HTTP 接口生成率 100%（842/842），可用 API 覆盖率 100%（845/845，含 3 个终端 WS 接管接口）。
+- **全量 1Panel v2 工具覆盖（共 861 个 MCP 工具）**
+  - **841 个自动生成的 1Panel v2 API 工具**：基于 1Panel v2.6.1 上游规范覆盖 60 个业务模块，可用 HTTP 接口生成率 100%（841/841），可用 API 覆盖率 100%（844/844，含 3 个终端 WS 接管接口）。
   - **11 个专用终端与 SSH 工具**：覆盖本机终端、面板保存的远程 SSH 主机、普通容器与应用终端（数据库、Redis、Ollama），支持一次性执行、交互会话与长耗时后台任务。
   - **3 个跨面板批量调度工具**：支持按 `panel_id`、`panel_ids`、`tags` 或单面板 `host_ids` 并发巡检、批量调接口与批量执行终端命令。
   - **6 个内置管理与安全工具**：面板清单、连通性与鉴权健康检查、待审批列表、审批批准/拒绝、脱敏审计日志查询。
@@ -18,7 +18,7 @@
   - 终端默认走 1Panel 原生 WebSocket 持久化会话（`terminalPersistent=true`），自动处理 1Panel v2 每 60 秒触发的 `4410` 鉴权重验证（携带 `session` 与 `terminalRevalidate=1` 使用新时间戳签名无损重连，宽限期内输入自动排队缓冲）。
   - 仅在首次建立远程 SSH 终端且面板 WS 代理不可达（或显式指定 `transport: "ssh"`）时，按双重显式开关复用 1Panel 已保存主机凭据通过 `ssh2` 直连兜底，不绕过 TLS 或鉴权失败。
 - **Hermes 原生 Tool Search 深度优化**
-  - 全部 862 个工具名长度均控制在 40 字符以内、不带冗余 `1panel_` 前缀，面向用户展示精简简体中文摘要，同时在 `_meta["anthropic/searchHint"]` 注入英文词元与运维同义词，兼顾中文可读性与 Hermes ASCII 分词检索命中率。
+  - 全部 861 个工具名长度均控制在 40 字符以内、不带冗余 `1panel_` 前缀，面向用户展示精简简体中文摘要，同时在 `_meta["anthropic/searchHint"]` 注入英文词元与运维同义词，兼顾中文可读性与 Hermes ASCII 分词检索命中率。
 - **微信友好输出与多层安全防护**
   - 默认单次工具输出上限 `1800` 字符，超限时自动紧凑序列化或保持合法 JSON 结构裁剪并提示分页/缩小查询范围。
   - 内置三级权限控制（`readonly` / `maintenance` / `admin`）、两阶段高危审批（参数 SHA-256 哈希防篡改、TTL 过期、一次性核销）、幂等防重放（`idempotency_key`）、写操作禁止自动重试、全链路敏感信息脱敏与 JSONL 审计日志。
@@ -37,7 +37,7 @@ flowchart LR
 
     subgraph S["1Panel MCP Server"]
         D["ToolDispatcher（Schema 校验 / 权限 / 审批 / 幂等 / 审计 / 脱敏裁剪）"]
-        G["842 生成 API 工具 + 6 内置工具 + 3 批量工具"]
+        G["841 生成 API 工具 + 6 内置工具 + 3 批量工具"]
         T["11 终端工具（WS 4410 续租 / 环形缓冲 / SSH 兜底）"]
         M["MultiPanelManager（签名 / 并发限流 / 熔断器 / TLS）"]
         D --> G --> M
@@ -171,13 +171,14 @@ scripts/build-multiarch.sh --tag registry.example.com/team/1panel-mcp:0.1.0 --pu
    - `POST /core/auth/api/generate`（生成或重置旧版密钥）
    - `POST /core/auth/api/update`（更新旧版密钥配置）
    - `POST /core/auth/api/keys/reveal`（查看独立密钥明文）
-3. **2 个非终端 WebSocket 代理接口暂不支持**：未生成通用工具，也未提供专用工具接管：
+3. **3 个非终端 WebSocket 代理接口暂不支持**：未生成通用工具，也未提供专用工具接管：
    - `GET /process/ws`（进程实时流）
    - `GET /vms/console/ws`（虚拟机控制台流）
+   - `GET /core/script/run`（脚本实时终端流）
 
 ### 尚未经实机环境验证项
 
-当前仓库的全部自动化测试（12 个测试文件、98/98 用例通过，可通过 `pnpm test` 复现）均在**本地高保真 Mock 与回环网络环境**下完成，覆盖 MCP 协议、1Panel v2 API 签名与熔断、WS `4410` 续租、SSH 兜底、审批、幂等与 CLI 行为。以下真实环境尚未完成端到端实测，首次生产上线前建议先在测试面板充分验证：
+当前仓库的全部自动化测试（12 个测试文件、107/107 用例通过，可通过 `pnpm test` 复现）均在**本地高保真 Mock 与回环网络环境**下完成，覆盖 MCP 协议、1Panel v2 API 签名与熔断、WS `4410` 续租、SSH 兜底、审批、幂等与 CLI 行为。以下真实环境尚未完成端到端实测，首次生产上线前建议先在测试面板充分验证：
 
 - 真实部署的 **1Panel v2 服务器**（包括各业务接口实际响应结构、特殊文件上传/下载映射、本机/SSH/容器/应用终端 WS `4410` 续租与 SSH 兜底）；
 - 真实 **Hermes Agent + 微信渠道** 线上对话、原生 Tool Search 检索效果与并发工具调用表现；

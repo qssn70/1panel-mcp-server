@@ -50,7 +50,7 @@ export interface Endpoint extends Operation {
   parameters: Parameter[];
 }
 
-export type Override = Partial<Pick<ToolHttpSpec, 'bodyMode' | 'responseMode'>> & { parameters?: Parameter[] };
+export type Override = Partial<Pick<ToolHttpSpec, 'bodyMode' | 'responseMode' | 'uploadField'>> & { parameters?: Parameter[] };
 export interface Overlay {
   exclude_session_only: Record<string, string>;
   specialized_ws_endpoints: Record<string, 'delegated_to_specialized_tool' | 'unsupported_ws'>;

@@ -23,15 +23,12 @@ export class TerminalOutput {
   }
 
   #clean(text: string) {
-    const clean = (s: string) => this.redactor.redactText(s).replace(
-      /(["']?\b(?:password|passwd|api[_-]?key|secret|token|passphrase|privatekey)["']?\s*[:=]\s*)("[^"]*"?|'[^']*'?|[^\s,;]+)/gi,
-      '$1[REDACTED]');
     const plain = stripAnsi(text);
     if (plain !== text) {
-      const redacted = clean(plain);
+      const redacted = this.redactor.redactText(plain);
       if (plain !== redacted) return redacted;
     }
-    return clean(text);
+    return this.redactor.redactText(text);
   }
 
   append(chunk: string) {
