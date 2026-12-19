@@ -1,6 +1,36 @@
 {
   "name": "1panel-mcp-server",
   "version": "0.1.0",
+  "description": "独立的、全功能的 1Panel v2 MCP Server，支持多社区版管理、861 个工具、WS 4410 续租终端、SSH 复用与 Hermes Agent + 微信运维",
+  "license": "MIT",
+  "author": "qssn70 <111670196+qssn70@users.noreply.github.com>",
+  "homepage": "https://github.com/qssn70/1panel-mcp-server#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/qssn70/1panel-mcp-server.git"
+  },
+  "bugs": {
+    "url": "https://github.com/qssn70/1panel-mcp-server/issues"
+  },
+  "keywords": [
+    "1panel",
+    "mcp",
+    "mcp-server",
+    "model-context-protocol",
+    "hermes-agent",
+    "devops",
+    "ssh",
+    "docker",
+    "vps",
+    "automation"
+  ],
+  "files": [
+    "dist",
+    "specs",
+    "config.example.yaml",
+    "README.md",
+    "LICENSE"
+  ],
   "private": true,
   "type": "module",
   "packageManager": "pnpm@11.7.0",

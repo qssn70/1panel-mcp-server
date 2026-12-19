@@ -1,0 +1,28 @@
+# Hermes Agent 本地 stdio 模式接入示例
+#
+# 适用场景：Hermes Agent 与 1Panel MCP Server 运行在同一台宿主机上。
+# 前置准备：
+#   1. 已构建项目（pnpm build），入口文件位于 /opt/1panel-mcp-server/dist/index.js（按实际路径替换）
+#   2. 已准备好配置文件 /etc/1panel-mcp/config.yaml（纯 stdio 模式可将 allow_remote_http 设为 false 并移除 auth_token）
+#   3. 已在宿主环境中注入 PANEL_API_KEY、STAGING_API_KEY 等面板密钥变量
+#
+# 并发提醒：
+#   - 显式开启 supports_parallel_tool_calls: true，允许同一轮对话并发查询多台面板
+#   - 显式关闭 sampling 与 elicitation（1Panel MCP Server 仅声明 tools 能力）
+
+mcp_servers:
+  onepanel:
+    transport: stdio
+    command: node
+    args:
+      - /opt/1panel-mcp-server/dist/index.js
+      - --config
+      - /etc/1panel-mcp/config.yaml
+    env:
+      PANEL_API_KEY: "${PANEL_API_KEY}"
+      STAGING_API_KEY: "${STAGING_API_KEY}"
+      # 若纳管 3 台及以上面板（例如 examples/config.multi-panel.yaml），在此补充对应密钥变量：
+      # BIZ_API_KEY: "${BIZ_API_KEY}"
+    supports_parallel_tool_calls: true
+    sampling: false
+    elicitation: false

@@ -1,5 +1,5 @@
 # 首次部署先复制 config.example.yaml 为 config.yaml，修改两台面板的地址。
-# 在同目录创建 .env，每行填写一个变量，分别设置 MCP_AUTH_TOKEN、PANEL_API_KEY、STAGING_API_KEY。
+# 复制 .env.example 为 .env，分别设置 MCP_AUTH_TOKEN、PANEL_API_KEY、STAGING_API_KEY。
 # 请使用独立的随机令牌，限制 .env 的读取权限，并确保容器内的 node 用户可读 config.yaml。
 # 启动命令为 docker compose up -d --build，查看状态用 docker compose ps。
 services:

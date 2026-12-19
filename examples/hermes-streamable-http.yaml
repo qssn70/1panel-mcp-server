@@ -1,0 +1,23 @@
+# Hermes Agent 远程 Streamable HTTP 模式接入示例
+#
+# 适用场景：通过 Docker Compose 或 systemd 将 1Panel MCP Server 部署为中心常驻服务，
+#           由 Hermes Agent（本机或跨主机）通过 HTTP(S) + Bearer 令牌接入。
+# 前置准备：
+#   1. 服务端 config.yaml 已设置 server.allow_remote_http: true 与 server.auth_token: "${MCP_AUTH_TOKEN}"
+#   2. 跨主机部署时，务必前置受保护的 HTTPS 反向代理，切勿在公网明文暴露 HTTP 端口
+#   3. 已在 Hermes 运行环境中设置高强度随机令牌 MCP_AUTH_TOKEN（与服务端一致）
+#
+# 并发提醒：
+#   - 显式开启 supports_parallel_tool_calls: true，减少微信移动端多面板巡检等待时间
+#   - 显式关闭 sampling 与 elicitation（1Panel MCP Server 仅声明 tools 能力，不主动回调客户端）
+
+mcp_servers:
+  onepanel:
+    transport: streamable_http
+    # 同机 Docker Compose 接入可改为：http://127.0.0.1:3000/mcp
+    url: https://mcp.example.invalid/mcp
+    headers:
+      Authorization: "Bearer ${MCP_AUTH_TOKEN}"
+    supports_parallel_tool_calls: true
+    sampling: false
+    elicitation: false

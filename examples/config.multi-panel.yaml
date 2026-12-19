@@ -1,0 +1,133 @@
+# 3 台独立 1Panel v2 社区版多面板实战配置样例
+#
+# 角色分级策略（实际执行权限 = min(tools.max_permission, panel.max_permission)）：
+#   1. production（生产受保护只读）：protected: true，max_permission: readonly，仅允许监控、查日志与排障，彻底禁止任何写操作
+#   2. business（业务维护面板）：protected: true，max_permission: maintenance，允许常规启停/维护且所有写操作均需人工审批
+#   3. staging（测试全权限面板）：default: true，protected: false，max_permission: admin，可作为默认只读目标并开放完整管理与终端能力
+#
+# 所需环境变量：
+#   - PANEL_API_KEY     （production 面板密钥）
+#   - BIZ_API_KEY       （business 面板密钥）
+#   - STAGING_API_KEY   （staging 面板密钥）
+#   - MCP_AUTH_TOKEN    （HTTP 模式 Bearer 令牌；纯 stdio 模式可删除 auth_token 并将 allow_remote_http 设为 false）
+#
+# 校验命令（不连接面板，仅校验配置语法与字段）：
+#   node dist/index.js --config examples/config.multi-panel.yaml --check-config
+
+server:
+  transport: stdio
+  host: 127.0.0.1
+  port: 3000
+  path: /mcp
+  stateless: true
+  allow_remote_http: true
+  auth_token: "${MCP_AUTH_TOKEN}"
+  max_output_chars: 1800
+
+panels:
+  # 1. 生产面板：受保护 + 只读上限，防止任何 AI 误写生产资源
+  - id: production
+    name: 生产核心节点
+    url: https://prod.example.invalid:8090
+    api_version: v2
+    api_key: "${PANEL_API_KEY}"
+    signature_version: hmac-sha256
+    default: false
+    protected: true
+    tags: [production, critical, web]
+    max_permission: readonly
+    timeout_ms: 15000
+    max_concurrency: 4
+    tls:
+      reject_unauthorized: true
+      # 自签证书时取消注释并填写可信 CA 路径：
+      # ca_cert_path: /etc/1panel-mcp/ca-prod.pem
+    ssh_fallback:
+      enabled: false
+      default_port: 22
+      connect_timeout_ms: 10000
+
+  # 2. 业务面板：受保护 + 维护上限，可做网站/服务启停与备份，且每次写入均需审批
+  - id: business
+    name: 业务应用节点
+    url: https://biz.example.invalid:8090
+    api_version: v2
+    api_key: "${BIZ_API_KEY}"
+    # 使用 1Panel v2 独立 API 密钥时可补充对应密钥编号：
+    # key_id: "2"
+    signature_version: hmac-sha256
+    default: false
+    protected: true
+    tags: [business, app, web]
+    max_permission: maintenance
+    timeout_ms: 15000
+    max_concurrency: 4
+    tls:
+      reject_unauthorized: true
+    ssh_fallback:
+      enabled: false
+      default_port: 22
+      connect_timeout_ms: 10000
+
+  # 3. 测试面板：默认只读路由目标 + 完整管理员权限，可用于日常演练与终端排障
+  - id: staging
+    name: 测试演练节点
+    url: https://staging.example.invalid:8090
+    api_version: v2
+    api_key: "${STAGING_API_KEY}"
+    signature_version: hmac-sha256
+    default: true
+    protected: false
+    tags: [staging, lab, web]
+    max_permission: admin
+    timeout_ms: 15000
+    max_concurrency: 4
+    tls:
+      reject_unauthorized: true
+    ssh_fallback:
+      enabled: false
+      default_port: 22
+      connect_timeout_ms: 10000
+
+tools:
+  # 全局开放至 admin 以使 staging 可调用管理与终端工具；
+  # production 与 business 仍分别受各自 max_permission（readonly / maintenance）硬约束。
+  max_permission: admin
+  # 可按需关闭不使用的重型模块（如 ai、vm）以减少约 142 个工具，进一步提升 Tool Search 精度：
+  disabled_modules: [ai, vm]
+  # 可按通配符全局禁用不可逆高危工具：
+  deny_tools: []
+
+security:
+  approval:
+    enabled: true
+    ttl_seconds: 300
+    require_for_admin_writes: true
+    require_for_protected_panels: true
+    require_for_batch_writes: true
+    dangerous_command_patterns:
+      - '\brm\s+-[^\s]*r'
+      - '\b(mkfs|reboot|shutdown|poweroff|dd)\b'
+  idempotency:
+    ttl_seconds: 60
+  audit:
+    enabled: true
+    file_path: ./logs/audit.jsonl
+    max_payload_chars: 4096
+
+terminal:
+  default_cols: 120
+  default_rows: 40
+  default_exec_timeout_ms: 30000
+  max_sessions_per_panel: 4
+  session_idle_timeout_ms: 1800000
+  ring_buffer_bytes: 262144
+  revalidate_grace_ms: 30000
+  ssh_fallback_enabled: false
+
+batch:
+  default_max_concurrency: 4
+  default_continue_on_error: true
+
+logging:
+  level: info
