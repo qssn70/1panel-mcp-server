@@ -1,7 +1,7 @@
 import type { RedactionResult } from '../types/security.js';
 
 const mask = '[REDACTED]';
-const sensitive = /password|passwd|privatekey|passphrase|apikey|secret|token|authorization|accesskey|cookie/;
+const sensitive = /password|passwd|privatekey|passphrase|apikey|secret|token|authorization|accesskey|cookie|entrancecode/;
 const pem = /-----BEGIN (?:[A-Z0-9 -]+ )?PRIVATE KEY-----[\s\S]*?(?:-----END (?:[A-Z0-9 -]+ )?PRIVATE KEY-----|$)/gi;
 const bearer = /\bBearer\s+[^\s,;"'<>]+/gi;
 

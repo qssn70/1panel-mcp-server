@@ -107,9 +107,10 @@
 
 ## 调用时需要单独处理的请求
 
-覆盖率统计工具定义。以下请求还需要分发器配合，实际调用能力需联调确认。
+以下特殊映射由生成目录和执行器共同处理。覆盖率统计工具定义，实际调用仍需在目标面板验证。
 
-- `POST /core/auth/login` 要求额外的 `EntranceCode` 请求头，当前公共 HTTP 契约没有自定义请求头字段。
+- `POST /core/auth/login` 将 `EntranceCode` 作为独立请求头发送。
+- `POST /core/commands/upload` 将 `file_base64` 解码到表单的 `file` 字段，文件名取自 `filename`。
 - `POST /toolbox/clean` 的请求体是数组，发送时需要取出 `request` 字段的值。
 - `POST /websites/ssl/upload/file` 需要分别解码 `privateKeyFile` 和 `certificateFile` 并组成多文件表单。
 - `POST /databases/pg/{database}/load` 和 `POST /files/read/{type}` 的路径与请求体存在同名字段，需要同时填入两处。

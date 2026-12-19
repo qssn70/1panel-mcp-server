@@ -131,10 +131,18 @@ export function normalizeInput(spec: Swagger, op: Endpoint, override: Override, 
     if (body.properties) {
       Object.assign(properties, body.properties);
       if (p.required) for (const name of body.required ?? []) required.add(name);
-    } else add(p.name, body, p.required);
+    } else httpSpec.bodyField = add(p.name, body, p.required);
   }
   for (const { required: mandatory, ...p } of parameters) {
-    if (p.in === 'body' || p.in === 'header') continue;
+    if (p.in === 'body') continue;
+    if (p.in === 'header') {
+      // 认证签名头由适配器独占，登录入口码由调用方提供。
+      if (p.name === 'EntranceCode') add(p.name, { type: 'string', description: '安全入口的 Base64 编码' }, mandatory);
+      continue;
+    }
+    if (p.in === 'path' && Object.hasOwn(properties, propertyKey(p.name))) {
+      (httpSpec.sharedBodyParams ??= []).push(propertyKey(p.name));
+    }
     if (p.in === 'formData' && p.type === 'file' && p.name === 'file') {
       add('file_base64', { type: 'string' }, mandatory);
       add('filename', { type: 'string' }, mandatory);

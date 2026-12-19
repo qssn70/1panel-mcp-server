@@ -1,0 +1,39 @@
+# 首次部署先复制 config.example.yaml 为 config.yaml，修改两台面板的地址。
+# 在同目录创建 .env，每行填写一个变量，分别设置 MCP_AUTH_TOKEN、PANEL_API_KEY、STAGING_API_KEY。
+# 请使用独立的随机令牌，限制 .env 的读取权限，并确保容器内的 node 用户可读 config.yaml。
+# 启动命令为 docker compose up -d --build，查看状态用 docker compose ps。
+services:
+  onepanel-mcp:
+    # 默认在宿主机对应的架构上构建。使用已发布的多架构镜像时可删除 build 并替换 image。
+    build:
+      context: .
+    image: 1panel-mcp-server:local
+    restart: unless-stopped
+    # 给正在执行的 HTTP 请求留出 30 秒，再为终端和面板连接释放预留时间。
+    stop_grace_period: 40s
+    env_file:
+      - ./.env
+    environment:
+      ONEPANEL_MCP_CONFIG: /etc/1panel-mcp/config.yaml
+    # 容器内监听所有接口，须在配置中显式允许远程 HTTP 并启用 Bearer 鉴权。
+    command: ["--transport", "http", "--host", "0.0.0.0"]
+    ports:
+      # 仅发布到宿主机回环地址。远程接入请通过受保护的 HTTPS 反向代理。
+      # 默认 MCP 地址为 http://127.0.0.1:3000/mcp，健康探针也使用同一令牌。
+      - "127.0.0.1:3000:3000"
+    volumes:
+      # 配置只读挂载。源文件不存在时直接报错，避免误建同名目录。
+      - type: bind
+        source: ./config.yaml
+        target: /etc/1panel-mcp/config.yaml
+        read_only: true
+        bind:
+          create_host_path: false
+      # 相对审计路径 ./logs/audit.jsonl 对应容器内 /app/logs/audit.jsonl。
+      # 使用命名卷保留日志，首次初始化时沿用镜像内 node 用户的目录权限。
+      - audit-logs:/app/logs
+      # 自签证书可另行只读挂载，并在面板的 tls.ca_cert_path 中填写容器内路径。
+      # - ./ca.pem:/etc/1panel-mcp/ca.pem:ro
+
+volumes:
+  audit-logs:

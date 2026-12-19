@@ -130,6 +130,7 @@ export class V2Adapter implements PanelApiAdapter {
       for (let attempt = 0; ; attempt++) {
         try {
           const headers = this.buildAuthHeaders();
+          if (options.entranceCode && options.path === '/core/auth/login') headers.EntranceCode = options.entranceCode;
           if (typeof body.body === 'string') headers['Content-Type'] = 'application/json';
           const response = await fetch(url, { ...init, headers });
           const result = await readResponse(response, options.responseMode ?? 'json', limit);

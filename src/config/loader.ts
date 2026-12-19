@@ -5,6 +5,8 @@ import { defaultRedactor } from '../security/redactor.js';
 
 type Env = Readonly<Record<string, string | undefined>>;
 
+type ServerOverrides = Partial<Record<'transport' | 'host' | 'port', string>>;
+
 function interpolate(value: unknown, env: Env, depth = 0): unknown {
   if (depth > 100) throw new Error('配置层级过深或存在循环引用');
   if (typeof value === 'string') {
@@ -23,11 +25,16 @@ function interpolate(value: unknown, env: Env, depth = 0): unknown {
   return value;
 }
 
-export function parseConfig(yaml: string, env: Env = process.env, redactor = defaultRedactor): AppConfig {
+export function parseConfig(yaml: string, env: Env = process.env, redactor = defaultRedactor,
+  overrides: ServerOverrides = {}): AppConfig {
   let raw: unknown;
   try {
     const doc = parseDocument(yaml, { prettyErrors: false });
     if (doc.errors.length || doc.warnings.length) throw new Error();
+    // 先合并 CLI 参数，再对最终监听地址、鉴权和端口执行同一次校验。
+    for (const [key, value] of Object.entries(overrides)) {
+      doc.setIn(['server', key], value);
+    }
     raw = doc.toJS({ maxAliasCount: 100 });
   } catch {
     // YAML 原始错误包含源文件片段，禁止向调用方转发。
@@ -53,9 +60,10 @@ export function parseConfig(yaml: string, env: Env = process.env, redactor = def
   return config;
 }
 
-export async function loadConfig(path: string, env: Env = process.env, redactor = defaultRedactor): Promise<AppConfig> {
+export async function loadConfig(path: string, env: Env = process.env, redactor = defaultRedactor,
+  overrides: ServerOverrides = {}): Promise<AppConfig> {
   let yaml: string;
   try { yaml = await readFile(path, 'utf8'); }
   catch { throw new Error('无法读取配置文件，请检查文件路径和访问权限'); }
-  return parseConfig(yaml, env, redactor);
+  return parseConfig(yaml, env, redactor, overrides);
 }

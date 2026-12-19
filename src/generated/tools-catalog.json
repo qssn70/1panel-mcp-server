@@ -16818,6 +16818,10 @@
           "type": "string",
           "description": "密码"
         },
+        "EntranceCode": {
+          "type": "string",
+          "description": "安全入口的 Base64 编码"
+        },
         "panel_id": {
           "type": "string",
           "description": "目标 1Panel 面板 ID；多面板写操作必填，单面板或只读可省略使用默认面板"
@@ -16834,7 +16838,8 @@
       "required": [
         "language",
         "name",
-        "password"
+        "password",
+        "EntranceCode"
       ]
     },
     "httpSpec": {
@@ -23333,7 +23338,10 @@
       ],
       "queryParams": [],
       "bodyMode": "json",
-      "responseMode": "json"
+      "responseMode": "json",
+      "sharedBodyParams": [
+        "database"
+      ]
     }
   },
   {
@@ -25856,7 +25864,10 @@
       ],
       "queryParams": [],
       "bodyMode": "json",
-      "responseMode": "json"
+      "responseMode": "json",
+      "sharedBodyParams": [
+        "type"
+      ]
     }
   },
   {
@@ -35677,7 +35688,8 @@
       "pathParams": [],
       "queryParams": [],
       "bodyMode": "json",
-      "responseMode": "json"
+      "responseMode": "json",
+      "bodyField": "request"
     }
   },
   {

@@ -1,0 +1,18 @@
+# 只允许构建输入进入上下文，排除本地配置、环境文件、审计日志和宿主依赖。
+**
+!Dockerfile
+!package.json
+!pnpm-lock.yaml
+!pnpm-workspace.yaml
+!tsconfig.json
+!tsconfig.build.json
+!src/
+!src/**
+!specs/
+!specs/**
+**/.env*
+**/*.pem
+**/*.key
+**/config.yaml
+**/config.yml
+**/*.jsonl

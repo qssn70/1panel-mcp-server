@@ -21,7 +21,11 @@ export interface ServerDependencies {
   redactor: Redactor;
   logger: Logger;
   generatedTools: readonly ToolDefinition[];
-  extraTools?: { definitions: readonly ToolDefinition[]; handlers: ReadonlyMap<string, ToolHandler> };
+  extraTools?: {
+    definitions: readonly ToolDefinition[];
+    handlers: ReadonlyMap<string, ToolHandler>;
+    close?: () => Promise<void>;
+  };
   terminalExec?: BatchTerminalExecutor;
 }
 
@@ -69,7 +73,7 @@ function advertised(tool: ToolDefinition): Tool {
 function auditArgs(args: Args, nested = false): Args {
   // 不记录上传文件原文或可还原文件内容的编码。
   return Object.fromEntries(Object.entries(args).map(([key, value]) => {
-    if (key === 'file_base64') return [key, '[已省略文件]'];
+    if (['file_base64', 'file', 'privateKeyFile', 'certificateFile'].includes(key)) return [key, '[已省略文件]'];
     if (!nested && key === 'args' && value && typeof value === 'object') return [key, auditArgs(value as Args, true)];
     return [key, value];
   }));
@@ -193,7 +197,10 @@ export class ToolDispatcher {
       if (this.generated.has(name)) {
         return formatResult({ ok: true, data: await api(panelId!, signal) }, redactor, limit);
       }
-      const result = await this.handlers.get(name)!(args, {
+      // 审批、幂等字段已由分发器消费，严格校验的终端处理器只接收业务参数。
+      const input = tool.module === 'terminal'
+        ? Object.fromEntries(Object.entries(args).filter(([key]) => !controlKeys.includes(key))) : args;
+      const result = await this.handlers.get(name)!(input, {
         tool, requestId: entry.requestId, signal,
         ...(panelId && (tool.requiresPanel || tool.isWrite) && {
           panelId, panel: panelManager.resolvePanel(panelId, { isWrite: tool.isWrite }),

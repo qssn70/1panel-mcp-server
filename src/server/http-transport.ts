@@ -89,7 +89,6 @@ export async function startHttpTransport(app: OnePanelMcpServer) {
     const force = setTimeout(() => server.closeAllConnections(), 30_000);
     try { await stopped; } finally { clearTimeout(force); }
     await Promise.allSettled(Array.from(connections, transport => transport.close()));
-    await app.panelManager.close();
   }
-  return { server, close: () => closing ??= shutdown() };
+  return { server, close: () => closing ??= shutdown().finally(app.close) };
 }

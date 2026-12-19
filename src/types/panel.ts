@@ -31,6 +31,8 @@ export interface PanelRequestOptions extends RequestControl {
   path: string;
   query?: PanelQuery;
   body?: unknown;
+  /** 仅用于登录接口，不能覆盖面板签名头。 */
+  entranceCode?: string;
   /** 有副作用的 GET 也必须显式传 true。 */
   isWrite?: boolean;
   responseMode?: 'json' | 'binary' | 'text';

@@ -10,3 +10,6 @@ config.yml
 *.log
 *.jsonl
 *.tsbuildinfo
+
+# 多架构镜像归档
+/1panel-mcp-server.oci.tar

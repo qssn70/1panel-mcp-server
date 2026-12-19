@@ -1,31 +1,106 @@
-# 仅引用环境变量。复制到 config.yaml 后填写实际的面板地址。
+# 复制为 config.yaml 后，将示例域名替换为两台独立的 1Panel 社区版地址。
+# 分别在面板中启用 v2 API，创建独立密钥，并将服务出口地址加入各自的 IP 白名单。
+# 在进程环境或 Compose 的 .env 中设置 PANEL_API_KEY、STAGING_API_KEY 和 MCP_AUTH_TOKEN。
+# MCP_AUTH_TOKEN 使用独立的高强度随机值。不要提交 .env、config.yaml 或审计日志。
+# 本地可用 node dist/index.js --config config.yaml --check-config 检查配置，不会连接面板。
+
 server:
+  # 本地默认通过标准输入输出通信，日志仅写标准错误。Compose 用命令行切换为 http。
   transport: stdio
-  max_output_chars: 1800
+  host: 127.0.0.1               # HTTP 默认仅监听本机，Compose 在容器内覆盖为 0.0.0.0。
+  port: 3000                    # 修改时同步调整 Compose 的容器端口映射。
+  path: /mcp                    # Streamable HTTP 的请求路径。
+  stateless: true              # 每次 HTTP 请求独立处理，审批和终端会话在同一进程内共享。
+  # 非回环 HTTP 必须同时允许远程监听并配置令牌。客户端和 /healthz 都要发送 Bearer 令牌。
+  allow_remote_http: true
+  auth_token: "${MCP_AUTH_TOKEN}"  # 只用 stdio 时可删去此行并将上项改为 false。
+  max_output_chars: 1800       # 单次工具输出的字符上限，超限时请分页查询。
 
 panels:
-  - id: primary
-    name: 主面板
-    url: https://panel.example.invalid
-    api_key: ${PANEL_API_KEY}
+  # 生产面板无默认路由。多面板写操作必须显式指定 panel_id，批量写操作需明确目标集合。
+  - id: production
+    name: 生产站点
+    url: https://prod.example.invalid:8090    # 仅填写面板地址，不附带登录安全入口。
+    api_version: v2
+    api_key: "${PANEL_API_KEY}"
+    # key_id: "2"              # 使用独立密钥时，按面板显示的密钥编号填写字符串。
+    signature_version: hmac-sha256
+    default: false
+    protected: true            # 开启受保护面板的写入审批。
+    tags: [production, web]    # 批量操作可按标签选择目标。
+    max_permission: maintenance # 面板级上限与全局权限取较低者。
+    timeout_ms: 15000           # 单次 API 请求超时，单位为毫秒。
+    max_concurrency: 4          # 本面板的并发请求上限。
+    tls:
+      reject_unauthorized: true # 校验证书和主机名。自签证书请配置可信 CA。
+      # ca_cert_path: /etc/1panel-mcp/ca.pem
+    ssh_fallback:
+      enabled: false            # 仅在全局和本面板都启用时才允许 SSH 直连。
+      default_port: 22
+      connect_timeout_ms: 10000
+
+  # 测试面板作为只读操作的默认目标。最多只有一台面板可设为默认。
+  - id: staging
+    name: 测试站点
+    url: https://staging.example.invalid:8090
+    api_version: v2
+    api_key: "${STAGING_API_KEY}"
+    signature_version: hmac-sha256
     default: true
-    tags: [production]
-    protected: true
-    max_concurrency: 4
+    protected: false
+    tags: [staging, web]
+    max_permission: admin
     timeout_ms: 15000
+    max_concurrency: 4
     tls:
       reject_unauthorized: true
-      # ca_cert_path: /etc/1panel-mcp/ca.pem
-
-  # - id: staging
-  #   name: 测试面板
-  #   url: https://staging.example.invalid
-  #   api_key: ${STAGING_API_KEY}
-  #   key_id: "2"
-  #   tags: [staging]
+    ssh_fallback:
+      enabled: false
+      default_port: 22
+      connect_timeout_ms: 10000
 
 tools:
+  # 按需从只读 readonly 提升到维护 maintenance 或管理员 admin。终端执行需要 admin。
+  # 全局设为 admin 且不限制模块和工具时列出全部工具，执行时仍检查各面板上限。
   max_permission: readonly
+  # 未指定白名单时允许所有模块。启用白名单时也要列出需要的面板、审批、审计等模块。
+  # enabled_modules: [panel, approval, audit, dashboard, docker, website, terminal, batch]
+  disabled_modules: []          # 例如 [ai, vm]。黑名单优先于白名单。
+  # 工具名支持通配符。启用审批时请保留审批工具。批量终端属于 batch 模块。
+  # allow_tools: ["panel_*", "approval_*", "audit_query", "docker_stats_by_id", "terminal_*"]
+  deny_tools: []                # 例如 ["website_del", "terminal_*", "batch_terminal_exec"]
+
+security:
+  approval:
+    enabled: true               # 高风险操作先生成审批单，用户明确同意后才可批准并携原参数重试。
+    ttl_seconds: 300            # 审批单有效期，单位为秒。
+    require_for_admin_writes: true
+    require_for_protected_panels: true
+    require_for_batch_writes: true  # 批量写入始终强制审批，关闭普通审批也不会放行。
+    # 补充内置高危命令检查，匹配命令和交互输入。单引号可保留正则中的反斜杠。
+    dangerous_command_patterns:
+      - '\brm\s+-[^\s]*r'
+      - '\b(mkfs|reboot|shutdown|poweroff|dd)\b'
+  idempotency:
+    ttl_seconds: 60             # 提供 idempotency_key 时缓存相同请求的结果，避免重复写入。
+  audit:
+    enabled: true               # 记录成功、拒绝、待审批和失败等结果。
+    file_path: ./logs/audit.jsonl # 相对路径以工作目录为基准，Compose 将该目录挂载为持久卷。
+    max_payload_chars: 4096     # 脱敏后单条审计参数的字符上限。
+
+terminal:
+  default_cols: 120             # 终端默认列数。
+  default_rows: 40              # 终端默认行数。
+  default_exec_timeout_ms: 30000 # 单次执行的默认超时，批量终端也使用此值。
+  max_sessions_per_panel: 4     # 每台面板共享交互会话和命令执行配额。
+  session_idle_timeout_ms: 1800000 # 交互会话空闲 30 分钟后回收。
+  ring_buffer_bytes: 262144     # 每个会话保留最近 256 KiB 输出。
+  revalidate_grace_ms: 30000    # WebSocket 断线重连及 4410 续租宽限期，上限 30 秒。
+  ssh_fallback_enabled: false   # 优先使用面板代理，直连还需单独启用目标面板的开关。
+
+batch:
+  default_max_concurrency: 4    # 一批任务默认并行处理的目标数。
+  default_continue_on_error: true # 单个目标失败后继续处理其余目标。
 
 logging:
-  level: info
+  level: info                   # 可选 debug、info、warn、error，业务日志始终写入标准错误。

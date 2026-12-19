@@ -1,9 +1,18 @@
-import type { PanelApiAdapter, PanelDownload, PanelQuery, QueryValue } from '../types/panel.js';
+import type { PanelApiAdapter, PanelDownload, PanelQuery, PanelRequestOptions, QueryValue } from '../types/panel.js';
 import type { ToolDefinition } from '../types/tool.js';
 import { controlKeys, type Redactor } from '../security/index.js';
 
 const reserved = new Set([...controlKeys, 'panel_id']);
 const scalar = (value: unknown): value is QueryValue => ['number', 'string', 'boolean'].includes(typeof value);
+
+function decodeFile(value: unknown, key: string) {
+  if (typeof value === 'string') {
+    const bytes = Buffer.from(value, 'base64');
+    const encoded = bytes.toString('base64');
+    if (value === encoded || value === encoded.replace(/=+$/, '')) return bytes;
+  }
+  throw new Error('上传文件的 Base64 编码无效 ' + key);
+}
 
 function safeDownload(file: PanelDownload, redactor: Redactor) {
   const { filename, contentType, size } = file;
@@ -22,7 +31,7 @@ function safeDownload(file: PanelDownload, redactor: Redactor) {
 export async function executeHttp(tool: ToolDefinition, args: Record<string, unknown>,
   panel: PanelApiAdapter, redactor: Redactor, signal: AbortSignal) {
   if (!tool.httpSpec) throw new Error('未配置面板接口');
-  const { method, pathParams, queryParams, bodyMode, responseMode } = tool.httpSpec;
+  const { method, pathParams, queryParams, bodyMode, bodyField, sharedBodyParams, responseMode } = tool.httpSpec;
   let path = tool.httpSpec.path;
   const body = Object.fromEntries(Object.entries(args).filter(([k]) => !reserved.has(k)));
   for (const key of pathParams) {
@@ -30,7 +39,7 @@ export async function executeHttp(tool: ToolDefinition, args: Record<string, unk
     if (!scalar(value) || ['', '.', '..'].includes(String(value))) throw new Error('路径参数无效 ' + key);
     const encoded = encodeURIComponent(String(value));
     path = path.replaceAll('{' + key + '}', encoded).split('/').map(p => p === ':' + key ? encoded : p).join('/');
-    delete body[key];
+    if (!sharedBodyParams?.includes(key)) delete body[key];
   }
   if (/[{}]/.test(path)) throw new Error('接口路径参数不完整');
   const query: PanelQuery = Object.create(null);
@@ -43,16 +52,33 @@ export async function executeHttp(tool: ToolDefinition, args: Record<string, unk
   }
   const base = { method, path, query, signal };
   if (bodyMode === 'multipart') {
-    const { filename, file_base64, ...rest } = body;
-    if (typeof filename !== 'string' || !filename || typeof file_base64 !== 'string' ||
-        !/^[A-Za-z0-9+/]*={0,2}$/.test(file_base64) || file_base64.length % 4 === 1) {
-      throw new Error('上传必须提供有效的 file_base64 和 filename');
-    }
     if (method !== 'POST' && method !== 'PUT' && method !== 'PATCH') throw new Error('不支持此上传方法');
+    if (path === '/websites/ssl/upload/file') {
+      const form = new FormData();
+      for (const field of ['type', 'description', 'sslID']) {
+        if (typeof body[field] === 'string') form.append(field, body[field]);
+      }
+      for (const field of ['privateKeyFile', 'certificateFile']) {
+        form.append(field, new Blob([decodeFile(body[field], field)]), field + '.pem');
+      }
+      return (await panel.request({ ...base, body: form, isWrite: true })).data;
+    }
+    const { filename, file_base64, ...rest } = body;
+    if (typeof filename !== 'string' || !filename) throw new Error('上传必须提供 filename');
+    if (Object.hasOwn(rest, 'file')) throw new Error('请使用 file_base64 指定文件内容');
     const fields = Object.fromEntries(Object.entries(rest).map(([k, v]) => [k, scalar(v) ? String(v) : JSON.stringify(v)]));
-    return (await panel.uploadFile({ ...base, method, filename, fields, file: Buffer.from(file_base64, 'base64') })).data;
+    return (await panel.uploadFile({ ...base, method, filename, fields, field: 'file',
+      file: decodeFile(file_base64, 'file_base64') })).data;
   }
-  const request = { ...base, isWrite: tool.isWrite, ...(bodyMode === 'json' ? { body } : {}) };
+  const request: Omit<PanelRequestOptions, 'responseMode'> = { ...base, isWrite: tool.isWrite };
+  if (path === '/core/auth/login') {
+    if (typeof body.EntranceCode !== 'string' || !/^[A-Za-z0-9+/]+={0,2}$/.test(body.EntranceCode)) {
+      throw new Error('安全入口编码无效');
+    }
+    request.entranceCode = body.EntranceCode;
+    delete body.EntranceCode;
+  }
+  if (bodyMode === 'json') request.body = bodyField ? body[bodyField] : body;
   if (responseMode === 'binary') return safeDownload(await panel.downloadFile(request), redactor);
   if (responseMode === 'text') return safeDownload(await panel.downloadFile({ ...request, responseMode }), redactor);
   return (await panel.request({ ...request, responseMode })).data;

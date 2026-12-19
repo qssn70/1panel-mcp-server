@@ -172,8 +172,8 @@ export function createTerminalToolkit({ config, panelManager, redactor }: Termin
   return {
     definitions, handlers, sessionManager, taskManager,
     async close() {
-      await taskManager.close();
-      sessionManager.close();
+      try { await taskManager.close(); }
+      finally { sessionManager.close(); }
     },
   };
 }

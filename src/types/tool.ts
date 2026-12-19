@@ -6,6 +6,9 @@ export interface ToolHttpSpec {
   path: string;
   pathParams: string[];
   queryParams: string[];
+  /** 非对象正文从此参数解包，同名路径参数需同时保留在正文中。 */
+  bodyField?: string;
+  sharedBodyParams?: string[];
   bodyMode: 'json' | 'multipart' | 'none';
   responseMode: 'json' | 'binary' | 'text';
 }

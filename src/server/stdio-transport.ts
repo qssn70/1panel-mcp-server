@@ -5,16 +5,12 @@ export async function startStdioTransport(app: OnePanelMcpServer, transport = ne
   const server = app.createServer();
   let closing: Promise<void> | undefined;
   function close() {
-    process.off('SIGINT', shutdown);
-    process.off('SIGTERM', shutdown);
-    return closing ??= Promise.resolve().then(() => server.close()).finally(() => app.panelManager.close());
+    return closing ??= Promise.resolve().then(() => server.close()).finally(app.close);
   }
   function shutdown() {
     void close().catch(() => app.logger.warn('标准输入输出服务关闭失败'));
   }
   await server.connect(transport);
   server.onclose = shutdown;
-  process.once('SIGINT', shutdown);
-  process.once('SIGTERM', shutdown);
   return { server, close };
 }
