@@ -4,7 +4,7 @@ export const defaults = {
     allow_remote_http: false, stateless: true, max_output_chars: 1800,
   },
   panel: {
-    api_version: 'v2', signature_version: 'hmac-sha256', timeout_ms: 15_000,
+    api_version: 'v2', signature_version: 'md5', timeout_ms: 15_000,
     max_concurrency: 4, tls: { reject_unauthorized: true },
     ssh_fallback: { enabled: false, default_port: 22, connect_timeout_ms: 10_000 },
   },

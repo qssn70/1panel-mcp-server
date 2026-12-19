@@ -31,8 +31,10 @@ mcp_servers:
       PANEL_API_KEY: "${PANEL_API_KEY}"
       STAGING_API_KEY: "${STAGING_API_KEY}"
     supports_parallel_tool_calls: true
-    sampling: false
-    elicitation: false
+    sampling:
+      enabled: false
+    elicitation:
+      enabled: false
 ```
 
 > 使用纯 `stdio` 模式时，可以在 `config.yaml` 中将 `server.transport` 设为 `stdio`、`server.allow_remote_http` 设为 `false`，并移除 `server.auth_token`。
@@ -52,8 +54,10 @@ mcp_servers:
     headers:
       Authorization: "Bearer ${MCP_AUTH_TOKEN}"
     supports_parallel_tool_calls: true
-    sampling: false
-    elicitation: false
+    sampling:
+      enabled: false
+    elicitation:
+      enabled: false
 ```
 
 **模式特性说明**：

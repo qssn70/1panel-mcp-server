@@ -8,6 +8,7 @@ import { MultiPanelManager } from '../../src/panel/manager.js';
 import { buildAuthHeaders } from '../../src/panel/signer.js';
 import { Redactor } from '../../src/security/redactor.js';
 import { configSchema, type AppConfig } from '../../src/types/config.js';
+import { WsUnavailableError } from '../../src/terminal/ws-client.js';
 import { Logger } from '../../src/utils/logger.js';
 import {
   TerminalWsClient, RingBuffer, createTerminalToolkit, decodeFrame, encodeCmd, encodeResize, stripAnsi,
@@ -18,8 +19,17 @@ afterEach(async () => {
   for (const close of cleanup.splice(0).reverse()) await close();
 });
 
-async function fixture(overrides: Partial<AppConfig['terminal']> = {}) {
-  const server = new WebSocketServer({ port: 0, host: '127.0.0.1' });
+async function fixture(overrides: Partial<AppConfig['terminal']> = {}, handshake?: (path: string, index: number) => number) {
+  const requests: IncomingMessage[] = [];
+  const server = new WebSocketServer({
+    port: 0, host: '127.0.0.1',
+    verifyClient({ req }, accept) {
+      const index = requests.push(req) - 1;
+      const status = handshake?.(req.url!.split('?')[0]!, index) ?? 101;
+      if (status === 101) accept(true);
+      else accept(false, status);
+    },
+  });
   await once(server, 'listening');
   const address = server.address();
   if (typeof address === 'string' || !address) throw new Error('测试服务器启动失败');
@@ -33,7 +43,6 @@ async function fixture(overrides: Partial<AppConfig['terminal']> = {}) {
   const redactor = new Redactor(['secret-registered']);
   const kit = createTerminalToolkit({ config, panelManager, redactor, logger: new Logger() });
   const sockets: WebSocket[] = [];
-  const requests: IncomingMessage[] = [];
   const inputs: string[] = [];
   const remote = randomUUID();
   const hello = JSON.stringify({ type: 'session', id: remote });
@@ -53,8 +62,7 @@ async function fixture(overrides: Partial<AppConfig['terminal']> = {}) {
       tool: kit.definitions.find(d => d.name === name)!, panelId: 'p', requestId: randomUUID(),
     }),
   };
-  server.on('connection', (ws, req) => {
-    requests.push(req);
+  server.on('connection', ws => {
     sockets.push(ws);
     ws.on('close', code => codes.push(code));
     ws.on('ping', () => pings++);
@@ -397,4 +405,94 @@ it('恢复超时仅尝试释放一次脱离的会话，远端清理失败不影�
   expect(request).toHaveBeenCalledExactlyOnceWith({
     method: 'POST', path: '/hosts/terminal/sessions/close', isWrite: true, body: { id: f.remote },
   });
+});
+
+const classicOnly = (path: string) => path.startsWith('/api/v2/hosts/terminal/') ? 404 : 101;
+
+it.each([
+  ['local', {}, '/api/v2/hosts/terminal', {}],
+  ['ssh', { host_id: 41 }, '/api/v2/hosts/terminal', { id: '41' }],
+  ['container', { container_id: 'app' }, '/api/v2/containers/exec',
+    { source: 'container', containerid: 'app', command: '/bin/sh' }],
+] as const)('经典 v2 %s 终端在 404 后无需 session 首帧即可执行并返回退出码', async (mode, target, path, params) => {
+  const f = await fixture({}, classicOnly);
+  f.connected = ws => ws.send(encodeCmd('欢迎使用终端\r\n'));
+  f.input = (ws, wrapped) => {
+    const output = execFileSync('/bin/sh', ['-c', wrapped.trimEnd()], { encoding: 'utf8' });
+    ws.send(encodeCmd(output));
+  };
+  const result = await f.call('terminal_exec', {
+    mode, ...target, command: "printf '经典终端'; exit 13", timeout_ms: 1500,
+  });
+  expect(result).toMatchObject({ ok: true, data: { output: '经典终端', exitCode: 13, timedOut: false } });
+  expect(f.requests.map(req => req.url!.split('?')[0])).toEqual(['/api/v2/hosts/terminal/' + mode, path]);
+  expect(query(f.requests[0]!).get('terminalPersistent')).toBe('true');
+  expect(Object.fromEntries(query(f.requests[1]!))).toEqual({ ...params, cols: '120', rows: '40' });
+  expect(f.requests[1]!.headers['1panel-signature-version']).toBe('md5');
+  expect(f.inputs).toHaveLength(1);
+});
+
+it.each([
+  ['database', { database_type: 'mysql' }, { database: 'db', databaseType: 'mysql' }],
+  ['redis', { from: 'remote' }, { name: 'db', from: 'remote' }],
+  ['redis-cluster', {}, { name: 'db', from: 'local' }],
+  ['ollama', {}, { name: 'db' }],
+] as const)('经典应用终端 %s 保留来源与目标参数', async (source, args, expected) => {
+  const f = await fixture({}, classicOnly);
+  f.connected = () => {};
+  expect(await f.call('terminal_session_open', { mode: 'container', name: 'db', source, ...args }))
+    .toMatchObject({ ok: true });
+  expect(f.requests[1]!.url).toContain('/api/v2/containers/exec?');
+  expect(Object.fromEntries(query(f.requests[1]!))).toEqual({ source, ...expected, cols: '120', rows: '40' });
+});
+
+it('经典端点在 open 后刷新队列并启动心跳，收到 4410 直接结束', async () => {
+  const f = await fixture({}, classicOnly);
+  f.connected = ws => {
+    ws.send(JSON.stringify({ type: 'ai_notice', level: 'info', message: '界面提示' }));
+    ws.send(encodeCmd('首帧'));
+  };
+  const client = f.client();
+  cleanup.push(async () => client.close());
+  let output = '';
+  client.onData(data => { output += data; });
+  const failure = vi.fn();
+  client.onError(failure);
+  const ready = client.connect();
+  client.write('排队输入');
+  await ready;
+  await waitFor(() => {
+    expect(output).toBe('首帧排队输入');
+    expect(f.pings()).toBeGreaterThan(0);
+    expect(f.frames.some(frame => frame.type === 'heartbeat')).toBe(true);
+  });
+  expect(client.remoteSessionId).toBeUndefined();
+  f.sockets[0]!.close(4410);
+  await waitFor(() => expect(client.getState()).toBe('failed'));
+  expect(failure).toHaveBeenCalledOnce();
+  expect(failure.mock.calls[0]![0]).not.toBeInstanceOf(WsUnavailableError);
+  expect(f.requests).toHaveLength(2);
+});
+
+it('两个端点均 404 时仅回退一次，最终报告 WsUnavailableError', async () => {
+  const f = await fixture({}, () => 404);
+  await expect(f.client().connect()).rejects.toBeInstanceOf(WsUnavailableError);
+  expect(f.requests.map(req => req.url!.split('?')[0])).toEqual(['/api/v2/hosts/terminal/local', '/api/v2/hosts/terminal']);
+});
+
+it('已有持久会话的恢复请求遇到 404 时继续原协议，不新开经典会话', async () => {
+  const f = await fixture({}, (_, index) => index === 1 ? 404 : 101);
+  const client = f.client();
+  cleanup.push(async () => client.close());
+  await client.connect();
+  f.sockets[0]!.close(4410);
+  await waitFor(() => {
+    expect(f.requests).toHaveLength(3);
+    expect(client.getState()).toBe('active');
+  });
+  for (const req of f.requests.slice(1)) {
+    expect(req.url).toContain('/api/v2/hosts/terminal/local?');
+    expect(query(req).get('session')).toBe(f.remote);
+    expect(query(req).get('terminalRevalidate')).toBe('1');
+  }
 });

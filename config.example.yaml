@@ -30,6 +30,7 @@ server:
 #    更多 3 面板分级权限示例见 examples/config.multi-panel.yaml。
 # ==============================================================================
 panels:
+  # 默认签名 md5 兼容全系列 1Panel v2。v2.6 及以上面板可单独切换为 hmac-sha256。
   # 第 1 台服务器示例：生产面板（受保护，写操作需人工审批，权限上限 maintenance）
   - id: production
     name: 生产站点
@@ -37,7 +38,7 @@ panels:
     api_version: v2
     api_key: "${PANEL_API_KEY}"
     # key_id: "2"              # 使用独立密钥时，按面板显示的密钥编号填写字符串。
-    signature_version: hmac-sha256
+    signature_version: md5
     default: false
     protected: true            # 开启受保护面板的写入审批。
     tags: [production, web]    # 批量操作可按标签选择目标。
@@ -58,7 +59,7 @@ panels:
     url: https://staging.example.invalid:8090
     api_version: v2
     api_key: "${STAGING_API_KEY}"
-    signature_version: hmac-sha256
+    signature_version: md5
     default: true
     protected: false
     tags: [staging, web]

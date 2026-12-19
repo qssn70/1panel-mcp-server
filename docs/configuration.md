@@ -78,7 +78,7 @@ node dist/index.js --config config.yaml --check-config
 | `url` | `string`（必填） | — | 面板访问根地址，必须是 `http://` 或 `https://`，不能包含内嵌用户名密码、查询参数（`?`）、片段（`#`）或反斜杠（`\`），**不要附加 1Panel 登录安全入口路径**。 |
 | `api_key` | `string`（必填） | — | 面板 API 密钥，强烈建议使用 `${ENV_VAR}` 注入。非空白且不含换行。 |
 | `key_id` | `string`（可选） | 未设置 | 1Panel v2 独立 API Key 编号（按面板显示填字符串，仅限可见 ASCII 字符，请求时作为 `1Panel-Key-ID` 头发送）。 |
-| `signature_version` | `'hmac-sha256' \| 'md5'` | `'hmac-sha256'` | API 请求签名算法。默认使用更安全的 `hmac-sha256`，仅在旧密钥兼容需要时改为 `md5`。 |
+| `signature_version` | `'hmac-sha256' \| 'md5'` | `'md5'` | 默认使用 `md5`，兼容全系列 1Panel v2。v2.6 及以上面板可单独切换为 `hmac-sha256`。显式配置的签名算法不会自动切换。 |
 | `api_version` | `'v2' \| 'v1'` | `'v2'` | 面板 API 版本。当前仅完整实现 `v2`；设为 `v1` 会加载占位适配器，所有调用返回 `UNSUPPORTED_VERSION`。 |
 | `default` | `boolean` | `false` | 是否作为默认面板。多面板环境下，只读工具未传 `panel_id` 时路由到默认面板；**多面板写操作始终要求显式指定 `panel_id`**。单面板配置无需手动设置即可自动作为默认面板。 |
 | `protected` | `boolean` | `false` | 受保护标记（推荐给生产 VPS 开启）。结合 `security.approval.require_for_protected_panels: true`，对受保护面板的所有写操作都会触发两阶段审批。 |
@@ -143,7 +143,7 @@ node dist/index.js --config config.yaml --check-config
 
 ### 5. `terminal` — 终端会话与缓冲设置
 
-整个 `terminal` 块可省略。
+整个 `terminal` 块可省略。终端优先连接 v2.6+ 端点并等待 `session` 首帧。仅首次握手返回 HTTP 404 时，服务会改用经典 v2 端点重试一次。经典端点在 WebSocket 握手成功后即可收发数据，不支持持久会话和 `4410` 续租。连接异常中断后，请先核实命令的执行结果。
 
 | 字段 | 类型 | 默认值 | 说明与约束 |
 | --- | --- | --- | --- |
@@ -189,7 +189,7 @@ panels:
     api_version: v2
     api_key: "${PROD_HK_API_KEY}"
     key_id: "2"
-    signature_version: hmac-sha256
+    signature_version: md5
     default: false
     protected: true
     tags: [production, web, hk]
@@ -203,7 +203,7 @@ panels:
     url: https://prod-sg.example.invalid:8090
     api_version: v2
     api_key: "${PROD_SG_API_KEY}"
-    signature_version: hmac-sha256
+    signature_version: md5
     default: false
     protected: true
     tags: [production, db, sg]

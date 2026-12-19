@@ -141,6 +141,11 @@ export class V2Adapter implements PanelApiAdapter {
           return result as PanelApiResponse<T>;
         } catch (error) {
           let failure = normalizeError(error, signal);
+          if (this.#config.signature_version === 'hmac-sha256' &&
+              (failure.status === 401 || failure.code === '401' || failure.code === 'ErrApiConfigKeyInvalid')) {
+            failure = new PanelApiError(failure.message + '。若目标 1Panel 版本低于 v2.6，请将 signature_version 设为 md5',
+              failure.code, failure.status, failure.resultUnknown);
+          }
           const retryable = failure.code === 'TRANSIENT' || [502, 503, 504].includes(failure.status ?? 0);
           if (!write && options.method === 'GET' && retryable && attempt < 2) {
             try {

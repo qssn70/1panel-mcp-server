@@ -25,13 +25,14 @@ server:
   max_output_chars: 1800
 
 panels:
+  # 默认签名 md5 兼容全系列 1Panel v2。v2.6 及以上面板可单独切换为 hmac-sha256。
   # 1. 生产面板：受保护 + 只读上限，防止任何 AI 误写生产资源
   - id: production
     name: 生产核心节点
     url: https://prod.example.invalid:8090
     api_version: v2
     api_key: "${PANEL_API_KEY}"
-    signature_version: hmac-sha256
+    signature_version: md5
     default: false
     protected: true
     tags: [production, critical, web]
@@ -55,7 +56,7 @@ panels:
     api_key: "${BIZ_API_KEY}"
     # 使用 1Panel v2 独立 API 密钥时可补充对应密钥编号：
     # key_id: "2"
-    signature_version: hmac-sha256
+    signature_version: md5
     default: false
     protected: true
     tags: [business, app, web]
@@ -75,7 +76,7 @@ panels:
     url: https://staging.example.invalid:8090
     api_version: v2
     api_key: "${STAGING_API_KEY}"
-    signature_version: hmac-sha256
+    signature_version: md5
     default: true
     protected: false
     tags: [staging, lab, web]

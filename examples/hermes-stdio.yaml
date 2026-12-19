@@ -24,5 +24,7 @@ mcp_servers:
       # 若纳管 3 台及以上面板（例如 examples/config.multi-panel.yaml），在此补充对应密钥变量：
       # BIZ_API_KEY: "${BIZ_API_KEY}"
     supports_parallel_tool_calls: true
-    sampling: false
-    elicitation: false
+    sampling:
+      enabled: false
+    elicitation:
+      enabled: false

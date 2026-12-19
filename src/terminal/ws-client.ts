@@ -44,8 +44,8 @@ function targetQuery(target: Target): PanelQuery {
 }
 
 export class TerminalWsClient extends Transport {
-  readonly #query: PanelQuery;
-  readonly #path: string;
+  readonly #targetQuery: PanelQuery;
+  readonly #mode: Target['mode'];
   readonly #decoder = new StringDecoder('utf8');
   readonly #queue: { frame: string; resize: boolean }[] = [];
   #queuedBytes = 0;
@@ -63,8 +63,8 @@ export class TerminalWsClient extends Transport {
     super();
     const { cols, rows } = options;
     encodeResize(cols, rows);
-    this.#query = { cols, rows, terminalPersistent: true, ...targetQuery(target) };
-    this.#path = '/hosts/terminal/' + target.mode;
+    this.#targetQuery = targetQuery(target);
+    this.#mode = target.mode;
   }
 
   async connect() {
@@ -78,9 +78,15 @@ export class TerminalWsClient extends Transport {
     return ready;
   }
 
-  #dial() {
-    const query = { ...this.#query };
-    if (this.remoteSessionId) {
+  #dial(classic = false) {
+    const path = classic
+      ? (this.#mode === 'container' ? '/containers/exec' : '/hosts/terminal')
+      : '/hosts/terminal/' + this.#mode;
+    const { cols, rows } = this.options;
+    const query: PanelQuery = classic
+      ? { ...this.#targetQuery, cols, rows }
+      : { cols, rows, terminalPersistent: true, ...this.#targetQuery };
+    if (!classic && this.remoteSessionId) {
       query.session = this.remoteSessionId;
       if (this.state === 'revalidating') query.terminalRevalidate = 1;
     }
@@ -89,7 +95,7 @@ export class TerminalWsClient extends Transport {
       this.#timestamp = Math.max(this.#timestamp + 1, Math.floor(Date.now() / 1000));
       const headers = Object.fromEntries(Object.entries(this.panel.buildAuthHeaders(this.#timestamp))
         .filter(([name]) => !/^(origin|sec-fetch-site)$/i.test(name)));
-      socket = new WebSocket(this.panel.buildWsUrl(this.#path, query), {
+      socket = new WebSocket(this.panel.buildWsUrl(path, query), {
         headers, rejectUnauthorized: this.options.tls.reject_unauthorized,
         ...(this.#ca && { ca: this.#ca }), perMessageDeflate: false, maxPayload: 8 * 1024 * 1024,
       });
@@ -98,11 +104,17 @@ export class TerminalWsClient extends Transport {
       return;
     }
     this.#socket = socket;
-    // HTTP 升级成功后仍必须在期限内收到 session。
+    // 经典 v2 升级成功即就绪，v2.6+ 还须在期限内收到 session。
+    let retryClassic = false;
     this.#handshake = setTimeout(() => socket.terminate(), this.options.timeoutMs);
     socket.on('error', error => {
       // TLS 校验和鉴权失败不能通过 SSH 兜底绕过。其余网络错误由 close 统一恢复。
       const status = /Unexpected server response: (\d+)/.exec(error.message)?.[1];
+      if (status === '404' && !classic && this.state === 'connecting' && !this.remoteSessionId) {
+        // 等本次 close 清理握手定时器后再拨号，避免旧连接的 close 结束新连接。
+        retryClassic = true;
+        return;
+      }
       if (/CERT|TLS|SSL|SELF_SIGNED|UNABLE_TO_VERIFY|UNABLE_TO_GET_ISSUER/.test((error as NodeJS.ErrnoException).code ?? '') ||
           (status && !['404', '405', '426', '500', '502', '503', '504'].includes(status))) {
         if (this.#socket === socket) this.#stop(new Error('终端握手鉴权或 TLS 证书校验失败'));
@@ -110,32 +122,37 @@ export class TerminalWsClient extends Transport {
     });
     let missedPongs = 0;
     socket.on('pong', () => { missedPongs = 0; });
+    const activate = () => {
+      if (this.#socket !== socket) return;
+      clearTimeout(this.#handshake);
+      clearTimeout(this.#deadline);
+      this.state = 'active';
+      this.#attempt = 0;
+      if (this.#lastResize) socket.send(this.#lastResize);
+      for (const { frame, resize } of this.#queue) {
+        socket.send(frame);
+        if (resize) this.#lastResize = frame;
+      }
+      this.#queue.length = this.#queuedBytes = 0;
+      this.#heartbeat = setInterval(() => {
+        if (socket.readyState !== WebSocket.OPEN) return;
+        if (missedPongs++ >= 2) return socket.terminate();
+        socket.ping();
+        socket.send(encodeHeartbeat());
+      }, this.options.heartbeatMs ?? 20_000);
+      this.events.emit('ready');
+    };
+    if (classic) socket.once('open', activate);
     socket.on('message', (data, binary) => {
       if (this.#socket !== socket || binary) return;
       const message = decodeFrame(data.toString(), this.#decoder);
-      if (message?.type === 'session' && this.state !== 'active') {
+      if (!classic && message?.type === 'session' && this.state !== 'active') {
         if (this.remoteSessionId && this.remoteSessionId !== message.id) {
           this.#stop(new Error('续租返回的会话 ID 不一致，已停止发送输入'));
           return;
         }
-        clearTimeout(this.#handshake);
-        clearTimeout(this.#deadline);
         this.remoteSessionId = message.id;
-        this.state = 'active';
-        this.#attempt = 0;
-        if (this.#lastResize) socket.send(this.#lastResize);
-        for (const { frame, resize } of this.#queue) {
-          socket.send(frame);
-          if (resize) this.#lastResize = frame;
-        }
-        this.#queue.length = this.#queuedBytes = 0;
-        this.#heartbeat = setInterval(() => {
-          if (socket.readyState !== WebSocket.OPEN) return;
-          if (missedPongs++ >= 2) return socket.terminate();
-          socket.ping();
-          socket.send(encodeHeartbeat());
-        }, this.options.heartbeatMs ?? 20_000);
-        this.events.emit('ready');
+        activate();
       } else if (message?.type === 'cmd' && this.state === 'active' && message.data) {
         this.events.emit('data', message.data);
       }
@@ -145,6 +162,12 @@ export class TerminalWsClient extends Transport {
       this.#socket = undefined;
       clearTimeout(this.#handshake);
       clearInterval(this.#heartbeat);
+      if (retryClassic) return this.#dial(true);
+      if (classic) {
+        if (this.state === 'connecting') return this.#stop(new WsUnavailableError());
+        // 经典 v2 没有持久会话，已发送的命令不能在新连接中重放。
+        return this.#stop(code === 1000 ? undefined : new Error('经典 v2 终端异常断开（' + code + '），无法续租'));
+      }
       // 已正常关闭、已过期或已交由其他客户端接管，不再拥有远端会话。
       if (code === 1000 || code === 4404 || code === 4409) this.remoteSessionId = undefined;
       if (code === 4404) return this.#stop(new Error('终端会话不存在或已过期（4404）'));

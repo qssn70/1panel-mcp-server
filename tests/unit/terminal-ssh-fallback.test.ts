@@ -113,8 +113,15 @@ it('面板读取和 SSH 连接异常不向错误、日志和列表转发原始�
   expect(JSON.stringify(log.mock.calls)).not.toMatch(/CANARY/);
 });
 
-it.each([502, 403])('WebSocket 握手 HTTP %i 时只对代理不可用启用兜底', async status => {
-  const http = createServer((_, res) => res.writeHead(status).end());
+it.each([
+  [502, 502, true], [403, 403, false], [404, 404, true], [404, 403, false],
+] as const)('WebSocket 新端点 %i、经典端点 %i 时仅代理不可用允许 SSH 兜底', async (status, classicStatus, fallback) => {
+  const paths: string[] = [];
+  const http = createServer((req, res) => {
+    const url = new URL(req.url!, 'http://localhost');
+    paths.push(url.pathname);
+    res.writeHead(url.pathname === '/api/v2/hosts/terminal' ? classicStatus : status).end();
+  });
   http.listen(0, '127.0.0.1');
   await once(http, 'listening');
   cleanup.push(async () => { http.close(); await once(http, 'close'); });
@@ -122,11 +129,13 @@ it.each([502, 403])('WebSocket 握手 HTTP %i 时只对代理不可用启用兜�
   if (!addr || typeof addr === 'string') throw new Error('监听失败');
   const { manager, request } = setup(true, true, 'http://127.0.0.1:' + addr.port);
   const result = manager.openSession('p', target);
-  if (status === 502) {
+  if (fallback) {
     await expect(result).resolves.toMatchObject({ transport: 'ssh' });
     expect(request).toHaveBeenCalledTimes(1);
   } else {
     await expect(result).rejects.toThrow('鉴权');
     expect(request).not.toHaveBeenCalled();
   }
+  expect(paths).toEqual(status === 404
+    ? ['/api/v2/hosts/terminal/ssh', '/api/v2/hosts/terminal'] : ['/api/v2/hosts/terminal/ssh']);
 });

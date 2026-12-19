@@ -64,7 +64,7 @@ flowchart LR
 ├── scripts/                    # spec:fetch/diff/generate/coverage 同步生成脚本与 build-multiarch.sh 多架构构建脚本
 ├── docs/                       # 配置参考、Hermes 微信指南、安全与排错、API 同步维护与自动生成的覆盖率明细
 ├── examples/                   # Hermes Agent（stdio / Streamable HTTP）接入片段与 3 面板实战配置样例
-├── tests/                      # 单元测试（tests/unit）与集成/端到端测试（tests/integration），共 12 文件 107 用例
+├── tests/                      # 单元测试（tests/unit）与集成/端到端测试（tests/integration），共 12 文件 123 用例
 ├── .github/                    # CI 工作流、Docker 多架构构建与 GHCR 发布、Issue/PR 模板与 Dependabot 配置
 ├── config.example.yaml         # 双面板标准配置模板
 ├── .env.example                # 环境变量占位符示例（供本地与 Docker Compose 使用）
@@ -227,13 +227,14 @@ node dist/index.js --config config.yaml --transport http --host 127.0.0.1 --port
    - `GET /vms/console/ws`（虚拟机控制台流）
    - `GET /core/script/run`（脚本实时终端流）
 
-### 尚未经实机环境验证项
+### 实机验证状态与尚未实测项
 
-当前仓库的全部自动化测试（12 个测试文件、107/107 用例通过，可通过 `pnpm test` 复现）均在**本地高保真 Mock 与回环网络环境**下完成，覆盖 MCP 协议、1Panel v2 API 签名与熔断、WS `4410` 续租、SSH 兜底、审批、幂等与 CLI 行为。以下真实环境尚未完成端到端实测，首次生产上线前建议先在测试面板充分验证：
-
-- 真实部署的 **1Panel v2 服务器**（包括各业务接口实际响应结构、特殊文件上传/下载映射、本机/SSH/容器/应用终端 WS `4410` 续租与 SSH 兜底）；
-- 真实 **Hermes Agent + 微信渠道** 线上对话、原生 Tool Search 检索效果与并发工具调用表现；
-- 真实宿主机上的 **Docker 容器运行联调**（`linux/amd64` + `linux/arm64` 双架构镜像构建与推送已由 GitHub Actions Buildx 验证通过，但容器内实际启动、卷挂载与健康检查流转尚未在真实宿主机实测）。
+- **自动化测试**：12 个测试文件、**123/123** 用例全部通过（可通过 `pnpm test` 复现），覆盖 MCP 协议、1Panel v2 签名（MD5 / HMAC-SHA256）、经典与 v2.6+ 终端协议及 `4410` 续租、SSH 兜底、两阶段审批、幂等与 CLI。
+- **已完成真机实测**：
+  - **Docker 预构建多架构镜像与 Compose 容器运行**：已完成 GitHub Actions `linux/amd64` + `linux/arm64` 构建发布，并在真实 Linux 宿主机实测通过 GHCR 拉取、`docker compose up -d` 启动、`HEALTHCHECK` 转 `healthy`、只读挂载 `config.yaml` 与 `/app/logs/audit.jsonl` 命名卷写入（零密钥泄露）。
+  - **真实 1Panel v2（`v2.1.13`）全链路**：已实机通过 MD5 签名、核心业务 API（概览/网站/容器与实时统计/文件/计划任务/主机）、文件 multipart 上传 → 敏感键值脱敏读取 → 下载 → 两阶段审批删除、本机终端（含非零退出码）、容器终端、交互式会话全生命周期、后台长任务、密钥与密码双模式 SSH 主机复用（含凭据脱敏）、`ssh2` 直连真实 OpenSSH 兜底，以及跨面板/多主机批量运维与离线隔离。
+- **尚未经实机环境验证项**：
+  - **1Panel `v2.6+` 专属特性与长尾接口**：`HMAC-SHA256` 签名、多独立 API Key（`1Panel-Key-ID`）、v2.6+ 终端每 60 秒 WS `4410` 无损续租已在本地高保真协议模拟中通过测试，但尚未在真实 `v2.6+` 面板实例上实测；841 个自动生成工具中的其余长尾接口亦未逐一实机联调。
 
 ---
 

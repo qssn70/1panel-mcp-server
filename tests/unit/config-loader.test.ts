@@ -18,16 +18,16 @@ describe('配置加载', () => {
       await writeFile(file, [
         'server:', '  auth_token: ${AUTH}', '  port: ${PORT:-9000}', yaml,
         '  - id: b', '    name: 前缀-${NAME:-测试}', '    url: https://example.test',
-        '    api_key: ${SECOND}', '    tags: ["${TAG:-prod}"]', '    tls: {reject_unauthorized: "${TLS:-false}"}',
+        '    api_key: ${SECOND}', '    signature_version: hmac-sha256', '    tags: ["${TAG:-prod}"]', '    tls: {reject_unauthorized: "${TLS:-false}"}',
       ].join('\n'));
       const config = await loadConfig(file, { ...env, AUTH: 'fake-auth', SECOND: 'a: b # test', TAG: '' }, redactor);
       expect(config.server).toMatchObject({ transport: 'stdio', port: 9000, max_output_chars: 1800 });
       expect(config.panels[0]).toMatchObject({
-        signature_version: 'hmac-sha256', api_version: 'v2', tls: { reject_unauthorized: true },
+        signature_version: 'md5', api_version: 'v2', tls: { reject_unauthorized: true },
         max_concurrency: 4, ssh_fallback: { enabled: false, default_port: 22 },
       });
       expect(config.panels[1]).toMatchObject({
-        name: '前缀-测试', tags: ['prod'], tls: { reject_unauthorized: false }, api_key: 'a: b # test',
+        name: '前缀-测试', signature_version: 'hmac-sha256', tags: ['prod'], tls: { reject_unauthorized: false }, api_key: 'a: b # test',
       });
       expect(config.security.approval.ttl_seconds).toBe(300);
       expect(config.tools.max_permission).toBe('readonly');

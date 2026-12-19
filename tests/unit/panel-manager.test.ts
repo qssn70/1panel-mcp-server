@@ -34,8 +34,8 @@ function panel(url: string, id = 'a', overrides: Record<string, unknown> = {}) {
   });
 }
 
-function client(url: string) {
-  const manager = new MultiPanelManager([panel(url)]);
+function client(url: string, overrides: Record<string, unknown> = {}) {
+  const manager = new MultiPanelManager([panel(url, 'a', overrides)]);
   cleanups.push(() => manager.close());
   return manager.resolvePanel(undefined, { isWrite: true });
 }
@@ -55,7 +55,7 @@ describe('多面板路由与请求', () => {
       for await (const chunk of req) body += chunk;
       success(res, { headers: req.headers, path: req.url, body });
     });
-    const api = client(url + '/gateway/api/v2/');
+    const api = client(url + '/gateway/api/v2/', { signature_version: 'hmac-sha256' });
     const { data } = await api.request<{ headers: Record<string, string>; path: string; body: string }>({
       ...post, query: { q: 'a+b', filter: [1, 2], empty: undefined },
     });
@@ -250,4 +250,26 @@ describe('文件传输', () => {
     }));
     await expect(api.downloadFile(get)).rejects.toThrow('NTP');
   });
+});
+
+it.each([
+  [200, 401, 'API 接口密钥错误'],
+  [200, 401, 'Unauthorized'],
+  [401, 401, 'Unauthorized'],
+  [200, 400, 'ErrApiConfigKeyInvalid'],
+] as const)('HTTP %i 业务码 %i %s 仅对 HMAC 增加旧版签名提示', async (status, code, message) => {
+  const versions: unknown[] = [];
+  const url = await serve((req, res) => {
+    versions.push(req.headers['1panel-signature-version']);
+    res.writeHead(status).end(JSON.stringify({ code, message: message + ' private-canary' }));
+  });
+  const hint = '若目标 1Panel 版本低于 v2.6，请将 signature_version 设为 md5';
+  const hmac = client(url, { signature_version: 'hmac-sha256' });
+  await expect(hmac.request(get)).rejects.toThrow(hint);
+  expect(hmac.getInfo().lastError).toContain(hint);
+  expect(hmac.getInfo().lastError).not.toContain('private-canary');
+  const standard = client(url);
+  await expect(standard.request(get)).rejects.toThrow();
+  expect(standard.getInfo().lastError).not.toContain(hint);
+  expect(versions).toEqual(['hmac-sha256', 'md5']);
 });

@@ -19,5 +19,7 @@ mcp_servers:
     headers:
       Authorization: "Bearer ${MCP_AUTH_TOKEN}"
     supports_parallel_tool_calls: true
-    sampling: false
-    elicitation: false
+    sampling:
+      enabled: false
+    elicitation:
+      enabled: false
