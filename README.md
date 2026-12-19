@@ -80,37 +80,85 @@ flowchart LR
 
 ## 快速开始
 
-### 环境要求
+### 前置准备
 
-- **本地运行**：Node.js `>= 22.0.0`、pnpm `11.7.0`
-- **容器运行**：Docker Engine + Docker Compose v2（多架构导出/推送另需 Docker Buildx）
-- **目标面板**：1Panel v2（在各面板「面板设置 → API 接口」中启用 API、创建密钥，并将 MCP Server 出口 IP 加入白名单）
+在每台待纳管的 **1Panel v2** 服务器中，前往「面板设置 → API 接口」开启 API、获取 API 密钥，并将 MCP Server 所在机器的出口 IP 加入白名单（不建议放空，1Panel 白名单为空会直接拒绝请求）。
 
-### 1. 复制配置与环境变量模板
+下面提供两种独立部署方式，按使用场景任选其一即可：
+
+- **Docker Compose 部署（推荐）**：直接拉取预构建双架构镜像（`linux/amd64`、`linux/arm64`），适合以 `Streamable HTTP` 模式常驻运行。
+- **本地 Node.js 源码运行**：适合 `stdio` 子进程模式接入或本地开发调试。
+
+---
+
+### 方式一：Docker Compose 部署（推荐）
+
+**环境要求**：Docker Engine + Docker Compose v2。
+
+每次推送至 `main` 分支或发布 `v*` 标签时，GitHub Actions（[.github/workflows/docker.yml](.github/workflows/docker.yml)）会自动构建并发布双架构镜像至 `ghcr.io/qssn70/1panel-mcp-server:latest`。
+
+**1. 获取部署文件并准备配置**
 
 ```sh
+git clone https://github.com/qssn70/1panel-mcp-server.git
+cd 1panel-mcp-server
+
 cp config.example.yaml config.yaml
 cp .env.example .env
 chmod 600 .env
 ```
 
-编辑 `config.yaml` 替换各台 1Panel v2 地址（不要填写面板登录安全入口路径），并在 `.env` 或运行环境中填写真实变量（切勿提交到仓库）：
+编辑 `config.yaml` 填写各台 1Panel v2 地址（不要包含面板登录安全入口路径，保持 `server.allow_remote_http: true` 与 `server.auth_token: "${MCP_AUTH_TOKEN}"`，并确保容器内 `node` 用户可读），在 `.env` 中填写真实密钥（可使用 `openssl rand -hex 32` 生成 `MCP_AUTH_TOKEN`）。需要纳管 3 台及以上面板可参考 [examples/config.multi-panel.yaml](examples/config.multi-panel.yaml)。
+
+**2. 启动与更新服务**
+
+```sh
+# 拉取预构建双架构镜像并后台启动
+docker compose up -d
+docker compose ps
+
+# 后续升级到最新镜像
+docker compose pull && docker compose up -d
+```
+
+- 默认仅绑定宿主机回环地址 `127.0.0.1:3000`（MCP 端点 `http://127.0.0.1:3000/mcp`，健康探针 `http://127.0.0.1:3000/healthz`），公网或跨主机访问请前置受保护的 HTTPS 反向代理。
+- 审计日志通过命名卷 `audit-logs` 持久化到容器 `/app/logs/audit.jsonl`。
+- 可在 `.env` 中设置 `ONEPANEL_MCP_IMAGE` 锁定指定镜像版本；如需从本地源码自行构建，可按 [docker-compose.yml](docker-compose.yml) 注释启用 `build`，或使用 [scripts/build-multiarch.sh](scripts/build-multiarch.sh) 执行多架构 Buildx 构建。
+
+---
+
+### 方式二：本地 Node.js 源码运行
+
+**环境要求**：Node.js `>= 22.0.0`、pnpm `11.7.0`。
+
+**1. 克隆仓库并安装构建**
+
+```sh
+git clone https://github.com/qssn70/1panel-mcp-server.git
+cd 1panel-mcp-server
+
+pnpm install --frozen-lockfile
+pnpm build
+```
+
+**2. 准备配置与环境变量**
+
+```sh
+cp config.example.yaml config.yaml
+```
+
+编辑 `config.yaml` 填写面板地址（仅使用本地 `stdio` 模式时可删除 `server.auth_token` 并将 `server.allow_remote_http` 设为 `false`），并在当前终端注入环境变量：
 
 ```sh
 export PANEL_API_KEY="你的生产面板API密钥"
 export STAGING_API_KEY="你的测试面板API密钥"
-# 仅使用 Streamable HTTP 模式时需要独立的高强度随机令牌
+# 仅使用 Streamable HTTP 模式时需要
 export MCP_AUTH_TOKEN="$(openssl rand -hex 32)"
 ```
 
-> 仅使用本地 `stdio` 模式时，可在 `config.yaml` 中删除 `server.auth_token` 并将 `server.allow_remote_http` 设为 `false`。需要纳管 3 台及以上面板可参考 [examples/config.multi-panel.yaml](examples/config.multi-panel.yaml)。
-
-### 2. 本地安装、校验与启动
+**3. 校验配置并启动**
 
 ```sh
-pnpm install --frozen-lockfile
-pnpm build
-
 # 仅校验配置语法、字段与环境变量引用，不会连接面板，脱敏摘要输出到 stderr
 node dist/index.js --config config.yaml --check-config
 
@@ -121,7 +169,7 @@ node dist/index.js --config config.yaml
 node dist/index.js --config config.yaml --transport http --host 127.0.0.1 --port 3000
 ```
 
-### 3. CLI 参数速查
+#### CLI 参数速查
 
 可执行入口为 `node dist/index.js`（或安装后的 `1panel-mcp-server`）：
 
@@ -134,40 +182,6 @@ node dist/index.js --config config.yaml --transport http --host 127.0.0.1 --port
 | `--check-config` | 仅加载并校验配置，向 `stderr` 输出脱敏摘要后退出，不启动服务也不连接面板。 |
 | `--help`, `-h` | 显示命令行帮助信息。 |
 | `--version`, `-v` | 显示当前版本号（`0.1.0`）。 |
-
-### 4. Docker Compose 与多架构镜像构建
-
-每次推送至 `main` 分支或发布 `v*` 标签时，GitHub Actions（[.github/workflows/docker.yml](.github/workflows/docker.yml)）会自动构建并发布 `linux/amd64` + `linux/arm64` 双架构镜像至 GHCR：
-
-```sh
-docker pull ghcr.io/qssn70/1panel-mcp-server:latest
-```
-
-准备好根目录的 `config.yaml`（确保 `server.allow_remote_http: true` 且配置了 `server.auth_token: "${MCP_AUTH_TOKEN}"`，并对容器内 `node` 用户可读）与 `.env` 后：
-
-```sh
-# 默认直接拉取 GHCR 预构建双架构镜像并启动（如需本地构建可按 docker-compose.yml 注释启用 build）
-docker compose up -d
-docker compose ps
-```
-
-默认仅绑定宿主机 `127.0.0.1:3000`（MCP 端点 `http://127.0.0.1:3000/mcp`，健康探针 `http://127.0.0.1:3000/healthz`），审计日志通过命名卷 `audit-logs` 持久化到容器 `/app/logs/audit.jsonl`。公网或跨主机访问请前置受保护的 HTTPS 反向代理。
-
-多架构镜像（`linux/amd64` + `linux/arm64`）可使用仓库脚本构建：
-
-```sh
-# 首次构建前启用支持多平台与 OCI 导出的 Buildx 构建器
-docker buildx create --driver docker-container --use --bootstrap
-
-# 构建双架构并导出为仓库根目录下的 1panel-mcp-server.oci.tar（不推送）
-scripts/build-multiarch.sh
-
-# 仅构建当前宿主机架构并载入本地镜像库
-scripts/build-multiarch.sh --tag 1panel-mcp-server:local --load
-
-# 构建双架构清单并推送至目标镜像仓库（仓库标签 v* 也会由 GitHub Actions 自动发布至 GHCR）
-scripts/build-multiarch.sh --tag ghcr.io/qssn70/1panel-mcp-server:0.1.0 --push
-```
 
 ---
 
@@ -219,7 +233,7 @@ scripts/build-multiarch.sh --tag ghcr.io/qssn70/1panel-mcp-server:0.1.0 --push
 
 - 真实部署的 **1Panel v2 服务器**（包括各业务接口实际响应结构、特殊文件上传/下载映射、本机/SSH/容器/应用终端 WS `4410` 续租与 SSH 兜底）；
 - 真实 **Hermes Agent + 微信渠道** 线上对话、原生 Tool Search 检索效果与并发工具调用表现；
-- 真实 **Docker Buildx 双架构（`linux/amd64` + `linux/arm64`）守护进程** 中的多平台镜像构建、导出与容器内运行。
+- 真实宿主机上的 **Docker 容器运行联调**（`linux/amd64` + `linux/arm64` 双架构镜像构建与推送已由 GitHub Actions Buildx 验证通过，但容器内实际启动、卷挂载与健康检查流转尚未在真实宿主机实测）。
 
 ---
 
