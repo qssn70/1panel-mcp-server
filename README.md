@@ -30,7 +30,7 @@
 ## 核心特性与架构
 
 - **全量 1Panel v2 工具集（861 个工具）**：841 个代码生成的业务 API 工具（可用 HTTP 接口生成率 100%，可用 API 覆盖率 100% 含 3 个终端 WS 接管接口）+ 11 个终端与 SSH 工具 + 3 个跨面板批量工具 + 6 个内置安全与管理工具。
-- **多面板隔离与高可用**：单面板独立限流与熔断器（单台 VPS 异常不阻塞其余节点），多面板写操作强制显式传入 `panel_id`（批量写操作强制传入 `panel_ids` 或 `tags`）。
+- **多面板隔离与高可用**：单面板独立限流与熔断器（单台 VPS 异常不阻塞其余节点），多面板写操作强制显式传入 `panel_id`（批量写操作指定 `panel_ids` 或 `tags`，批量终端也可指定单个 `panel_id`）。
 - **无损终端会话与长耗时任务**：默认使用 1Panel 原生持久化 WebSocket 终端并自动完成 `4410` 重验证续租，宽限期内输入自动排队；长耗时命令可通过后台任务游标增量拉取日志并清洗 ANSI 转义符。
 - **双传输与多架构容器**：原生支持 `stdio` 与 `Streamable HTTP`（Bearer Token 常量时间校验、非回环保护、`/healthz` 健康探针），内置 Alpine 多阶段 `Dockerfile`、`docker-compose.yml` 与 `linux/amd64` + `linux/arm64` 多架构构建能力。
 
@@ -54,6 +54,22 @@ flowchart LR
 ```
 
 ---
+
+## 权限与审批
+
+在 YAML 中设置 `tools.max_permission`。执行时取全局与目标面板 `max_permission` 中较低者，面板未设置时按 `admin` 计算。以下数量为模块和工具名单过滤前的值。
+
+| 模式 | 可见工具 | 执行方式 |
+| --- | ---: | --- |
+| `readonly`（默认只读） | 386 | 仅允许查询，拒绝写入和终端命令。 |
+| `maintenance`（维护 / Auto Mode） | 861 | 常规写入、安全命令直接执行。高危操作先申请用户审批，批准后携原业务参数和审批编号重试。 |
+| `admin`（管理员 / Full Access） | 861 | 允许所有已启用操作，免审批，包括受保护面板、批量写入、灾难命令和模型标记的高风险操作。 |
+
+维护模式下，普通 `rm`、`dd` 由模型结合目标判断，高危时传 `require_approval: true` 并用 `risk_reason` 说明原因。服务端独立检查灾难命令、自定义正则、删除等高危 API 和受保护面板写入。默认情况下，未受保护面板上的容器重启、批量 `uptime` 可直接执行。批量写入含只读面板则整批拒绝，含维护面板则整批按维护模式判断。
+
+**升级提醒** 如需为生产面板保留审批，请将其上限设为 `maintenance`，并保持 `security.approval.enabled: true`。旧 YAML 中显式配置的正则和 `require_for_batch_writes: true` 仍生效。详见[配置参考](docs/configuration.md)和[审批规则](docs/security.md)。
+
+[841 个生成 API 的静态分布](docs/api-coverage.md)为只读 376、维护 286、管理员 179，风险为低 376、中 286、高 155、极高 24。
 
 ## 仓库目录结构
 
@@ -229,7 +245,7 @@ node dist/index.js --config config.yaml --transport http --host 127.0.0.1 --port
 
 ### 实机验证状态与尚未实测项
 
-- **自动化测试**：12 个测试文件、**123/123** 用例全部通过（可通过 `pnpm test` 复现），覆盖 MCP 协议、1Panel v2 签名（MD5 / HMAC-SHA256）、经典与 v2.6+ 终端协议及 `4410` 续租、SSH 兜底、两阶段审批、幂等与 CLI。
+- **自动化测试**：运行 `pnpm test` 可验证三级模式、MCP 协议、1Panel v2 签名（MD5 / HMAC-SHA256）、经典与 v2.6+ 终端协议及 `4410` 续租、SSH 兜底、两阶段审批、幂等与 CLI。
 - **已完成真机实测**：
   - **Docker 预构建多架构镜像与 Compose 容器运行**：已完成 GitHub Actions `linux/amd64` + `linux/arm64` 构建发布，并在真实 Linux 宿主机实测通过 GHCR 拉取、`docker compose up -d` 启动、`HEALTHCHECK` 转 `healthy`、只读挂载 `config.yaml` 与 `/app/logs/audit.jsonl` 命名卷写入（零密钥泄露）。
   - **真实 1Panel v2（`v2.1.13` 与 `v2.6.1` 双代版本）全链路**：

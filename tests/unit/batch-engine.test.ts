@@ -59,6 +59,8 @@ function setup() {
 
 it('批量 API 写入先检查所有面板权限和工具策略，再强制审批，确认后执行一次', async () => {
   const { deps, request } = setup();
+  deps.config.tools.max_permission = 'maintenance';
+  deps.config.security.approval.require_for_batch_writes = true;
   const dispatcher = new ToolDispatcher(deps);
   const call = (params: Record<string, unknown>) => dispatcher.dispatch('batch_api_call', {
     tool_name: api.name, args: { id: 1 }, ...params,
@@ -82,6 +84,7 @@ it('批量 API 写入先检查所有面板权限和工具策略，再强制审�
 
 it('终端注入按主机执行，缺少执行器与高危命令有明确提示', async () => {
   const { deps } = setup();
+  deps.config.tools.max_permission = 'maintenance';
   const terminalExec = vi.fn(async () => ({ exitCode: 0, durationMs: 1, timedOut: false, truncated: false, output: 'ok' }));
   const args = { panel_id: 'one', host_ids: [1, 2], command: 'reboot' };
   expect((await new ToolDispatcher(deps).dispatch('batch_terminal_exec', args)).text).toContain('尚未接入');
@@ -123,9 +126,10 @@ it('高风险审批前先按目标工具权限校验，无写入的批量查询�
   deps.config.panels[0]!.max_permission = 'maintenance';
   const dispatcher = new ToolDispatcher(deps);
   const call = (tool_name: string) => dispatcher.dispatch('batch_api_call', { tool_name, args: { id: 2 }, panel_ids: ['one'] });
-  expect((await call('app_remove')).text).toContain('权限不足');
+  expect((await call('app_remove')).text).toContain('高风险工具');
+  expect((await call(api.name)).isError).toBe(false);
   expect((await call('app_read')).isError).toBe(false);
-  expect(request).toHaveBeenCalledOnce();
+  expect(request).toHaveBeenCalledTimes(2);
   await deps.panelManager.close();
 });
 
@@ -139,5 +143,39 @@ it('只读全局和只读面板可批量查询，仍拒绝越权写入', async (
   expect(JSON.parse((await call('app_read')).text)).toMatchObject({ succeeded: 1, failed: 0 });
   expect((await call(api.name)).isError).toBe(true);
   expect(request).toHaveBeenCalledOnce();
+  await deps.panelManager.close();
+});
+
+it('混合模式逐台校验，包含维护面板按命令、保护标记和可选批量规则审批', async () => {
+  const { deps } = setup();
+  const terminalExec = vi.fn(async () => ({ exitCode: 0, durationMs: 1, timedOut: false, truncated: false, output: 'ok' }));
+  const dispatcher = new ToolDispatcher({ ...deps, terminalExec });
+  const second = deps.config.panels[1]!;
+  const rules = deps.config.security.approval;
+  const call = (command: string, args = {}) => dispatcher.dispatch('batch_terminal_exec', {
+    panel_ids: ['one', 'two'], command, ...args,
+  });
+  expect((await call('uptime')).text).toContain('权限不足');
+  expect(terminalExec).not.toHaveBeenCalled();
+  second.max_permission = 'maintenance';
+  for (const command of ['uptime', 'df -h', 'ls']) expect((await call(command)).isError).toBe(false);
+  expect((await call('rm -rf /')).text).toContain('删除');
+  expect((await call('uptime', { require_approval: true })).text).toContain('等待用户审批');
+  rules.dangerous_command_patterns = ['^uptime$'];
+  expect((await call('uptime')).text).toContain('配置的高危命令');
+  second.protected = true;
+  expect((await call('ls')).text).toContain('受保护');
+  rules.require_for_protected_panels = false;
+  expect((await call('ls')).isError).toBe(false);
+  rules.require_for_batch_writes = true;
+  expect((await call('ls')).text).toContain('批量写操作');
+  expect(terminalExec).toHaveBeenCalledTimes(8);
+  rules.enabled = false;
+  expect((await call('reboot', { require_approval: true })).isError).toBe(false);
+  rules.enabled = true;
+  second.max_permission = 'admin';
+  rules.require_for_protected_panels = true;
+  expect((await call('reboot', { require_approval: true })).isError).toBe(false);
+  expect(terminalExec).toHaveBeenCalledTimes(12);
   await deps.panelManager.close();
 });

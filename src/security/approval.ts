@@ -7,7 +7,7 @@ export interface Operation {
   args: Record<string, unknown>;
 }
 
-export const controlKeys = ['approval_id', 'idempotency_key', 'confirm_approved'];
+export const controlKeys = ['approval_id', 'idempotency_key', 'confirm_approved', 'require_approval', 'risk_reason'];
 
 function canonical(value: unknown): unknown {
   if (Array.isArray(value)) return value.map(canonical);

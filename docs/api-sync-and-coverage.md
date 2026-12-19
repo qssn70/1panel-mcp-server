@@ -169,7 +169,7 @@ pnpm run spec:coverage --input specs/upstream/swagger-v2.json --out docs/api-cov
 2. **未生成通用工具的操作**：逐条列出 3 个终端接管 WS、3 个暂不支持 WS 和 3 个仅登录会话接口。
 3. **工具权限与风险分布**：汇总 841 个生成工具在 `readonly` / `maintenance` / `admin` 权限与 `low` / `medium` / `high` / `critical` 风险等级下的数量。
 4. **模块明细表**：60 个 1Panel 业务模块逐一列出「标识」（即配置 `enabled_modules` / `disabled_modules` 时填写的 `slug`）、接口总数与状态分布。
-5. **调用时需要单独处理的请求**：列出 6 个依赖生成目录与 `http-executor.ts` 协同特殊映射的端点。
+5. **调用时需要单独处理的请求**：列出 7 个依赖生成目录与 `http-executor.ts` 协同特殊映射的端点。
 
 > **口径提示**：覆盖率报告统计的是基于上游 Swagger 快照生成的工具定义归属，其中“专用终端工具接管”仅表示接口归属，**不代表已在真实 1Panel 实例上完成逐接口实测**。
 
@@ -188,7 +188,13 @@ pnpm run spec:coverage --input specs/upstream/swagger-v2.json --out docs/api-cov
 | `http` / `httpPercent` | 可用 HTTP 接口分母与生成率 | `841` / `100` |
 | `nonSession` / `nonSessionPercent` | 排除 Session-Only 后的分母与覆盖率 | `847` / `99.65` |
 | `moduleCount` | 上游业务模块数 | `60` |
-| `permissions` | 生成工具的权限分布对象（`readonly`、`maintenance`、`admin`） | `376` / `26` / `439` |
-| `risks` | 生成工具的风险分布对象（`low`、`medium`、`high`、`critical`） | `376` / `26` / `413` / `26` |
+| `permissions` | 生成工具的权限分布对象（`readonly`、`maintenance`、`admin`） | `376` / `286` / `179` |
+| `risks` | 生成工具的风险分布对象（`low`、`medium`、`high`、`critical`） | `376` / `286` / `155` / `24` |
 | `modules` | 按模块 `slug` 字母序排列的明细对象（含 `label` 与各状态计数） | 60 项 |
 | `exceptions` | 所有非 `generated` 状态的接口条目数组（含 `key`、`module`、`label`、`status`、`reason`） | 9 项 |
+
+### 3. 如何理解静态分级
+
+`src/codegen/classifier.ts` 保留只读查询为 `readonly/low`。常规创建、更新、启停、上传、安装、备份、同步和绑定默认归为 `maintenance/medium`。删除、特权配置和自定义脚本接口归为 `admin/high`，格式化、恢复、回滚、重置密码、系统重启等归为 `admin/critical`。
+
+上述数字只统计生成的 841 个 API。加上内置、批量与终端工具后，未过滤的只读模式可见 386 个工具，维护和管理员模式均可见 861 个。维护模式按[实际动作、命令和目标](security.md)审批，例如 `docker_operate` 静态为高危，明确重启容器时按中风险处理。管理员模式免审批。

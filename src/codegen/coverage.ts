@@ -71,6 +71,7 @@ export function renderCoverage(c: ReturnType<typeof calculateCoverage>, customSo
       `| ${r.label} | ${slug} | ${r.total} | ${r.generated} | ${r.delegated_to_specialized_tool} | ${r.excluded_session_only} | ${r.unsupported_ws} |`),
     '', '## 调用时需要单独处理的请求', '',
     '以下特殊映射由生成目录和执行器共同处理。覆盖率统计工具定义，实际调用仍需在目标面板验证。', '',
+    '- `POST /containers/operate` 将容器删除动作 `delete` 转换为上游的 `remove`。',
     '- `POST /core/auth/login` 将 `EntranceCode` 作为独立请求头发送。',
     '- `POST /core/commands/upload` 将 `file_base64` 解码到表单的 `file` 字段，文件名取自 `filename`。',
     '- `POST /toolbox/clean` 的请求体是数组，发送时需要取出 `request` 字段的值。',

@@ -12,8 +12,8 @@ export const defaults = {
   security: {
     approval: {
       enabled: true, ttl_seconds: 300, require_for_admin_writes: true,
-      require_for_protected_panels: true, require_for_batch_writes: true,
-      dangerous_command_patterns: ['\\brm\\s+-[^\\s]*r', '\\b(mkfs|reboot|shutdown|poweroff|dd)\\b'],
+      require_for_protected_panels: true, require_for_batch_writes: false,
+      dangerous_command_patterns: [],
     },
     idempotency: { ttl_seconds: 60 },
     audit: { enabled: true, file_path: './logs/audit.jsonl', max_payload_chars: 4096 },

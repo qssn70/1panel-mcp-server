@@ -35,6 +35,17 @@ describe('配置加载', () => {
     } finally { await rm(dir, { recursive: true, force: true }); }
   });
 
+  it('默认按风险审批，旧版显式批量开关、管理员写入字段和自定义正则仍可加载', () => {
+    expect(parseConfig(yaml, env).security.approval).toMatchObject({
+      enabled: true, require_for_protected_panels: true, require_for_batch_writes: false, dangerous_command_patterns: [],
+    });
+    const config = parseConfig([yaml, 'security:', '  approval:', '    require_for_batch_writes: true',
+      '    require_for_admin_writes: false', "    dangerous_command_patterns: ['\\bdd\\b']"].join('\n'), env);
+    expect(config.security.approval).toMatchObject({
+      require_for_batch_writes: true, require_for_admin_writes: false, dangerous_command_patterns: ['\\bdd\\b'],
+    });
+  });
+
   it('中文报错不包含已经解析的值或原始 YAML 片段', () => {
     const missing = () => parseConfig(yaml + '\nserver: {auth_token: "${MISSING}"}', env);
     expect(missing).toThrow('缺少环境变量 MISSING');

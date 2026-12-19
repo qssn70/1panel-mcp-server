@@ -8,7 +8,7 @@ import type { ToolDefinition, ToolHandler } from '../types/tool.js';
 import type { Logger } from '../utils/logger.js';
 import {
   ApprovalStore, AuditLog, IdempotencyStore, checkPanelPermission, commandFields, commandRisk,
-  controlKeys, isToolEnabled, protectedRisk, resolveSingle, type Redactor,
+  controlKeys, isToolEnabled, operationRisk, protectedRisk, resolveSingle, type Redactor,
 } from '../security/index.js';
 import { batchPanels, batchTools, executeBatch, type BatchArgs, type BatchTerminalExecutor } from '../batch/tools.js';
 import { builtinHandlers, builtinTools } from './builtin-tools.js';
@@ -37,12 +37,15 @@ interface Plan {
   params: Args;
   panels: PanelConfig[];
   batch: boolean;
+  approvalEnabled: boolean;
   approvalReason?: string;
 }
 
 const stringId = { type: 'string', minLength: 1, pattern: '\\S' };
 const controls = {
   approval_id: stringId, idempotency_key: stringId,
+  require_approval: { type: 'boolean', description: '维护模式（Auto Mode）下由模型自主评估：对 rm、dd、chmod、kill 等视参数与目标可能高危的命令或操作，若判断确实存在破坏性/不可逆风险则设为 true 向用户申请审批' },
+  risk_reason: { type: 'string', minLength: 1, description: '当 require_approval 为 true 时填写的简明中文风险说明，将直接展示给用户审阅' },
   confirm_approved: { type: 'boolean', description: '仅在用户明确同意本次审批后传 true' },
 };
 
@@ -155,28 +158,36 @@ export class ToolDispatcher {
       }
       entry.isWrite = target.isWrite;
       entry.permission = target.permission;
-      entry.riskLevel = target.riskLevel;
+      entry.riskLevel = target.riskLevel; // 即使目标校验失败，审计也要记录嵌套接口的风险。
     }
     if (batch) panels = batchPanels(config, batchArgs, entry.isWrite);
     entry.panelIds = panels.map(p => p.id);
+    let maintenance = panels.length === 0 && config.tools.max_permission === 'maintenance';
     for (const panel of panels) {
-      checkPanelPermission(entry.permission, config.tools, panel);
+      const mode = checkPanelPermission(entry.permission, config.tools, panel, entry.isWrite);
+      if (mode === 'maintenance') maintenance = true;
       if (target !== tool) this.validate(target.name, { ...params, panel_id: panel.id });
     }
     if (name === 'batch_terminal_exec' && !terminalExec) throw new Error('尚未接入终端执行器 terminalExec');
+    entry.riskLevel = operationRisk(target, params);
+    const approvalEnabled = maintenance && rules.enabled !== false;
+    const plan = { tool, target, params, panels, batch, approvalEnabled };
+    if (!approvalEnabled) return plan;
+
+    const terminal = target.module === 'terminal' || name === 'batch_terminal_exec';
     const reasons = [
-      batch && entry.isWrite && '批量写操作',
-      protectedRisk(panels, entry.isWrite, rules.require_for_protected_panels),
-      entry.isWrite && rules.require_for_admin_writes && entry.permission === 'admin' && '管理员写操作',
-      ['high', 'critical'].includes(entry.riskLevel) && '高风险工具',
+      args.require_approval === true && (typeof args.risk_reason === 'string'
+        ? this.deps.redactor.redactText(args.risk_reason) : '模型评估为高风险操作'),
       commandRisk(params, rules.dangerous_command_patterns),
+      !terminal && ['high', 'critical'].includes(entry.riskLevel) && '高风险工具',
+      protectedRisk(panels, entry.isWrite, rules.require_for_protected_panels),
+      batch && entry.isWrite && rules.require_for_batch_writes && '批量写操作',
     ].filter(Boolean);
-    // 批量写入始终强制审批，不能通过关闭普通审批或批量配置规避。
-    const gated = (batch && entry.isWrite) || (rules.enabled && reasons.length > 0);
-    if (gated && entry.riskLevel !== 'critical') entry.riskLevel = 'high';
+    if (!reasons.length) return plan;
+    if (entry.riskLevel !== 'critical') entry.riskLevel = 'high';
     if (target !== tool) reasons.push('接口 ' + target.name);
     if (name === 'batch_terminal_exec' && batchArgs.host_ids) reasons.push('主机 ' + batchArgs.host_ids.join('、'));
-    return { tool, target, params, panels, batch, ...(gated && { approvalReason: reasons.join('，') }) };
+    return { ...plan, approvalReason: reasons.join('，') };
   }
 
   private async invoke(plan: Plan, args: Args, entry: AuditEntry, signal: AbortSignal): Promise<Output> {
@@ -235,7 +246,7 @@ export class ToolDispatcher {
           entry.outcome = 'pending';
           throw new Error(pending.summary);
         }
-        if (approvalId && !['approval_approve', 'approval_reject'].includes(name)) {
+        if (plan.approvalEnabled && approvalId && !['approval_approve', 'approval_reject'].includes(name)) {
           this.approvals.verifyAndConsume(approvalId, op);
         }
         entry.outcome = 'error';

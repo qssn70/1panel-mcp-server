@@ -2,8 +2,8 @@
 #
 # 角色分级策略（实际执行权限 = min(tools.max_permission, panel.max_permission)）：
 #   1. production（生产受保护只读）：protected: true，max_permission: readonly，仅允许监控、查日志与排障，彻底禁止任何写操作
-#   2. business（业务维护面板）：protected: true，max_permission: maintenance，允许常规启停/维护且所有写操作均需人工审批
-#   3. staging（测试全权限面板）：default: true，protected: false，max_permission: admin，可作为默认只读目标并开放完整管理与终端能力
+#   2. business（业务维护面板）：protected: true，max_permission: maintenance，开放已启用的工具且所有写操作均需人工审批
+#   3. staging（测试全权限面板）：default: true，protected: false，max_permission: admin，作为默认查询目标，管理与终端操作免审批
 #
 # 所需环境变量：
 #   - PANEL_API_KEY     （production 面板密钥）
@@ -91,8 +91,10 @@ panels:
       connect_timeout_ms: 10000
 
 tools:
-  # 全局开放至 admin 以使 staging 可调用管理与终端工具；
-  # production 与 business 仍分别受各自 max_permission（readonly / maintenance）硬约束。
+  # readonly（默认只读）仅允许查询，禁止写入和执行终端命令。
+  # maintenance（维护 / Auto Mode）开放全部工具，常规操作和安全命令默认放行，高危操作需审批。
+  # admin（管理员 / Full Access）允许一切已启用的操作，含受保护面板和批量写入，免审批。
+  # 执行时取全局与面板上限中较低者。所有模式均遵守模块和工具名单。
   max_permission: admin
   # 可按需关闭不使用的重型模块（如 ai、vm）以减少约 142 个工具，进一步提升 Tool Search 精度：
   disabled_modules: [ai, vm]
@@ -103,12 +105,13 @@ security:
   approval:
     enabled: true
     ttl_seconds: 300
-    require_for_admin_writes: true
-    require_for_protected_panels: true
-    require_for_batch_writes: true
-    dangerous_command_patterns:
-      - '\brm\s+-[^\s]*r'
-      - '\b(mkfs|reboot|shutdown|poweroff|dd)\b'
+    require_for_admin_writes: true  # 兼容旧配置，维护模式按实际风险审批。
+    require_for_protected_panels: true  # 维护模式下受保护面板的所有写入均需审批。
+    require_for_batch_writes: false  # 设为 true 会让维护模式下的批量写入和批量终端全部申请审批。
+    # 维护模式内置灾难命令兜底。普通 rm、dd 由模型结合上下文判断，高危时传 require_approval 和 risk_reason。
+    dangerous_command_patterns: []  # 如需额外强制审批，可将此行替换为下方示例。
+    # dangerous_command_patterns:
+    #   - '\bdeploy\s+production\b'
   idempotency:
     ttl_seconds: 60
   audit:

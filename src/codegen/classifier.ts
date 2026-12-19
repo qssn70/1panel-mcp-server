@@ -31,21 +31,21 @@ export function classify(op: Endpoint, actions: string[], inputSchema: Schema): 
   if (readOnly(op)) return { isWrite: false, permission: 'readonly', riskLevel: 'low' };
   const route = op.path.toLowerCase();
   const intent = `${route} ${op.summary ?? ''} ${actions.join(' ')}`.toLowerCase();
-  const critical = /\b(format|partition|truncate|wipe|restore|recover|rollback|passwd|password|reset|exec|execute|run|reboot|shutdown)\b/.test(intent)
-    || /\/(?:system\/restart|settings\/upgrade|cronjobs\/handle|auth\/mfa\/close|firewall\/(?:operate|disable|stop))\b/.test(route);
+  // 上传恢复文件只暂存数据，真正的恢复、回滚等操作由独立接口执行。
+  const critical = /\b(format|partition|truncate|wipe|restore|recover|rollback|passwd|password|reset|reboot|shutdown)\b/.test(route)
+    || /\/(?:system\/restart|settings\/upgrade|auth\/mfa\/(?:close|disable)|firewall\/(?:operate|disable|stop)|files\/recycle\/clear)\b/.test(route)
+    || actions.some(action => /^(?:reboot|shutdown|format|wipe|restore|rollback)$/i.test(action));
   if (critical) return { isWrite: true, permission: 'admin', riskLevel: 'critical' };
-  // 依据展开引用后的完整请求结构授权，不依赖调用方是否主动传入脚本。
-  if (hasShellInput(inputSchema)) return { isWrite: true, permission: 'admin', riskLevel: 'high' };
-  // 同一个入口支持多种操作时，按最危险的动作授权。
+
   const destructive = op.method === 'DELETE' || /\b(del|delete|destroy|uninstall|remove|revoke|prune|kill|drop|purge)\b/.test(intent)
-    || /\/(apps\/installed\/op|files\/recycle\/clear|toolbox\/clean|vms\/orphans\/clean)$/.test(route);
+    || (/\b(clean|clear)\b/.test(intent) && !/\b(cache|proxy)\b/.test(intent))
+    || route === '/apps/installed/op';
   const privileged = /firewall|ssh|auth|api key|disk management|host network/i.test(op.tag)
-    || /\/(ssh|firewall|password|passwd|privileges|grants|security|auths|fail2ban)\b/.test(route);
-  const maintenance = (/\b(start|stop|restart|reload|renew|sync|synchronize|backup|test|pause|retry)\b/.test(intent)
-    && !/\b(create|update|bind|change|import|upload)\b/.test(intent))
-    || /\/(proxy\/clear|cache\/clean|cache\/clear|ssl\/obtain|snapshot|websites\/(?:batch\/)?operate|runtimes\/operate|process\/stop)$/.test(route);
-  if (!destructive && !privileged && maintenance) {
-    return { isWrite: true, permission: 'maintenance', riskLevel: 'medium' };
+    || /\/(ssh|firewall|password|passwd|privileges|grants|security|auths?|fail2ban)\b/.test(route);
+  // 依据展开后的完整请求结构分类，即使本次未传入可选脚本也需要审批。
+  const script = hasShellInput(inputSchema) || /\b(exec|execute|run)\b/.test(intent) || route === '/cronjobs/handle';
+  if (destructive || privileged || script) {
+    return { isWrite: true, permission: 'admin', riskLevel: 'high' };
   }
-  return { isWrite: true, permission: 'admin', riskLevel: 'high' };
+  return { isWrite: true, permission: 'maintenance', riskLevel: 'medium' };
 }

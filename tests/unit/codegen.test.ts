@@ -178,7 +178,8 @@ describe('工具目录', () => {
       expect(tool(key)).toMatchObject({ permission: 'readonly', riskLevel: 'low', isWrite: false });
     }
     for (const key of ['POST /websites/del', 'POST /databases/del', 'POST /containers/operate', 'POST /hosts/ssh/update',
-      'POST /websites/auths/update', 'POST /containers/image/load', 'POST /alert/status', 'POST /hosts/firewall/operate']) {
+      'POST /websites/auths/update', 'POST /hosts/network/routes', 'POST /hosts/disks/mount',
+      'POST /core/auth/api/keys/create', 'POST /core/script/update', 'POST /hosts/firewall/operate']) {
       expect(tool(key)).toMatchObject({ permission: 'admin', isWrite: true });
       expect(['high', 'critical']).toContain(tool(key).riskLevel);
     }
@@ -186,11 +187,13 @@ describe('工具目录', () => {
       name: 'ca_websites_renew', permission: 'admin', riskLevel: 'high', isWrite: true,
     });
     for (const key of ['POST /dashboard/system/restart/{operation}', 'POST /backups/recover',
-      'POST /databases/change/password', 'POST /core/settings/upgrade']) {
+      'POST /databases/change/password', 'POST /core/settings/upgrade', 'POST /files/recycle/clear',
+      'POST /core/auth/mfa/close', 'POST /hosts/disks/partition', 'POST /settings/snapshot/rollback']) {
       expect(tool(key)).toMatchObject({ permission: 'admin', riskLevel: 'critical', isWrite: true });
     }
     for (const key of ['POST /containers/docker/operate', 'POST /backups/backup',
-      'POST /websites/proxy/clear', 'POST /apps/sync/local']) {
+      'POST /websites/proxy/clear', 'POST /apps/sync/local', 'POST /containers/image/load', 'POST /alert/status',
+      'POST /files/upload', 'POST /backups/upload', 'POST /websites/operate', 'POST /containers/network']) {
       expect(tool(key)).toMatchObject({ permission: 'maintenance', riskLevel: 'medium', isWrite: true });
     }
   });

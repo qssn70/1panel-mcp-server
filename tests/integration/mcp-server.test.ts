@@ -44,7 +44,7 @@ function application(panelUrl: string, file_path: string, stateless: boolean, ca
     server: { transport: 'http', stateless, path: '/rpc', auth_token: 'private-http-token' },
     panels: [{ id: 'primary', name: '主面板', url: panelUrl, api_key: 'panel-secret', protected: true },
       { id: 'other', name: '备面板', url: panelUrl, api_key: 'backup-secret' }],
-    security: { audit: file_path ? { file_path } : { enabled: false } }, tools: { max_permission: 'admin', deny_tools: ['hidden'] },
+    security: { audit: file_path ? { file_path } : { enabled: false } }, tools: { max_permission: 'maintenance', deny_tools: ['hidden'] },
   });
   config.server.port = 0;
   const panelManager = new MultiPanelManager(config.panels);

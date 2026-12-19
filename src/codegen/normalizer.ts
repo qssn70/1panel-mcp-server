@@ -156,6 +156,11 @@ export function normalizeInput(spec: Swagger, op: Endpoint, override: Override, 
     }
     if (p.in === 'query') queryParams.push(key);
   }
+  // 容器接口使用 remove，兼容其他复合接口常用的 delete 拼写。
+  if (op.key === 'POST /containers/operate' && properties.operation?.enum?.includes('remove')
+      && !properties.operation.enum.includes('delete')) {
+    properties.operation.enum.push('delete');
+  }
   const inputSchema: InputSchema = { type: 'object', properties, required: [...required] };
   return { inputSchema, httpSpec };
 }

@@ -34,6 +34,7 @@ export async function executeHttp(tool: ToolDefinition, args: Record<string, unk
   const { method, pathParams, queryParams, bodyMode, bodyField, sharedBodyParams, responseMode } = tool.httpSpec;
   let path = tool.httpSpec.path;
   const body = Object.fromEntries(Object.entries(args).filter(([k]) => !reserved.has(k)));
+  if (path === '/containers/operate' && body.operation === 'delete') body.operation = 'remove';
   for (const key of pathParams) {
     const value = body[key];
     if (!scalar(value) || ['', '.', '..'].includes(String(value))) throw new Error('路径参数无效 ' + key);

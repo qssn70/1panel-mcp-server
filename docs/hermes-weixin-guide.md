@@ -88,7 +88,7 @@ mcp_servers:
   ```
   - 生成工具由代码生成器根据模块标识、上游 Tag、路由路径、英文 Summary、枚举动作词并结合运维同义词表（如 `list/get/query/search`、`start/stop/restart/operate`、`ssl/https/certificate/cert`、`backup/snapshot` 等）自动生成。
   - 内置、终端与批量工具均手工编写了高覆盖英文关键词。
-- **扁平化 JSON Schema**：所有上游 Swagger `$ref` 与 `allOf` 均在生成期展开为 Hermes 可直接消费的 JSON Schema 子集（带循环引用保护），并按需自动注入 `panel_id` 及审批/幂等控制字段（`approval_id`、`idempotency_key`、`confirm_approved`）。
+- **扁平化 JSON Schema**：所有上游 Swagger `$ref` 与 `allOf` 均在生成期展开为 Hermes 可直接消费的 JSON Schema 子集（带循环引用保护），并按需自动注入 `panel_id` 及审批/幂等控制字段（`approval_id`、`idempotency_key`、`confirm_approved`、`require_approval`、`risk_reason`）。
 
 ---
 
@@ -133,7 +133,7 @@ Hermes Agent 依次或并发调用只读工具（无需审批）：
    }
    ```
 2. **首次发起写操作**（触发审批门禁）：
-   由于 `docker_operate`（对应 `POST /containers/operate`，与高危容器操作共用入口）属于 `admin` / `high` 风险工具，且 `production` 面板标记了 `protected: true`，首次调用会被拦截并生成审批单，不会执行重启：
+   这里假设 `production` 的生效模式为 `maintenance`，已设置 `protected: true` 并开启默认审批。`docker_operate` 的 `restart` 属于常规动作，本次因写入受保护面板而申请审批。
    ```json
    {
      "panel_id": "production",
@@ -146,7 +146,7 @@ Hermes Agent 依次或并发调用只读工具（无需审批）：
    ```text
    等待用户审批，未执行。approval_id=apr_9f3c2a1b4e7d
    工具 docker_operate，目标面板 production
-   风险 high，写入受保护面板，管理员写操作，高风险工具
+   风险 high，写入受保护面板
    过期时间 2026-12-19T11:05:00.000Z
    请向用户展示审批详情。仅在用户明确回复同意后，携带原参数、approval_id 和 confirm_approved: true 重试，或调用 approval_approve 后携带原参数及 approval_id 重试。禁止自行批准。
    ```
@@ -169,7 +169,7 @@ Hermes Agent 依次或并发调用只读工具（无需审批）：
 
 适合数据库备份、镜像构建、批量拉取或大目录清理等超过单次 30 秒超时的命令。相比阻塞等待的 `terminal_exec`，推荐使用后台任务工具：
 
-1. **启动后台任务**（需 `admin` 权限并经过审批）：
+1. **启动后台任务**（维护模式按风险审批，管理员模式免审批）。遇到 `rm`、`dd` 等命令请评估实际影响，确有风险时传 `require_approval: true` 和中文 `risk_reason`。
    调用 `terminal_task_start`（默认后台超时 24 小时，不受交互会话 30 分钟空闲回收影响，期间自动完成 WS `4410` 无损续租）：
    ```json
    {
@@ -178,7 +178,7 @@ Hermes Agent 依次或并发调用只读工具（无需审批）：
      "command": "docker compose -f /opt/app/docker-compose.yml pull && docker compose -f /opt/app/docker-compose.yml up -d"
    }
    ```
-   审批通过执行后返回 `id`（即 `task_id`）、初始状态 `running` 与初始游标 `cursor: 0`。
+   任务启动后返回 `id`（即 `task_id`）、初始状态 `running` 与初始游标 `cursor: 0`。
 2. **增量轮询输出**（只读，无需审批）：
    在微信中随时询问进度，Hermes 调用 `terminal_task_status`，传入上一次返回的 `cursor`：
    ```json
@@ -191,7 +191,7 @@ Hermes Agent 依次或并发调用只读工具（无需审批）：
    }
    ```
    响应会返回增量文本、新的 `cursor`、`hasMore`、`truncated`（若产出超过 256 KiB 环形缓冲区旧数据会被覆盖）以及 `status`（`running` / `completed` / `failed` / `cancelled` / `timed_out`）和 `exitCode`。下次查询只需把新的 `cursor` 传回即可接着看新日志，不会重复刷屏。
-3. **中途取消任务**（需要 `maintenance` 权限）：
+3. **中途取消任务**（维护或管理员模式）
    若发现异常，可调用 `terminal_task_cancel` 向终端发送 `Ctrl+C` 并关闭会话：
    ```json
    {

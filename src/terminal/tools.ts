@@ -5,6 +5,7 @@ import type { AppConfig } from '../types/config.js';
 import type { PanelApiAdapter } from '../types/panel.js';
 import type { ToolDefinition, ToolExecutionContext, ToolHandler } from '../types/tool.js';
 import type { Logger } from '../utils/logger.js';
+import { commandGuidance } from './command.js';
 import { TerminalSessionManager } from './session-manager.js';
 import { TerminalTaskManager } from './task-manager.js';
 import type { Target } from './transport.js';
@@ -128,15 +129,15 @@ export function createTerminalToolkit({ config, panelManager, redactor }: Termin
     });
   }
 
-  register('terminal_exec', '在本机、远程 SSH 主机或容器执行一次性命令并返回输出与退出码.',
-    'terminal shell exec command ssh container exit code', 'admin', 'high', { ...commandFields, ...formatting },
+  register('terminal_exec', '在本机、远程 SSH 主机或容器执行一次性命令并返回输出与退出码.' + commandGuidance,
+    'terminal shell exec command ssh container exit code', 'admin', 'medium', { ...commandFields, ...formatting },
     (a, id, ctx) => sessionManager.execCommand(id, parseTarget(a), a.command,
       { ...options(a), ...(ctx.signal && { signal: ctx.signal }) }));
   register('terminal_session_open', '打开本机、远程 SSH、容器或应用交互式终端会话.',
     'terminal open session ssh container database redis ollama', 'admin', 'high', openSchema.shape,
     (a, id) => sessionManager.openSession(id, parseTarget(a), options(a)));
-  register('terminal_session_send', '向交互式终端会话发送输入或控制键.',
-    'terminal session send input control key enter', 'admin', 'high', {
+  register('terminal_session_send', '向交互式终端会话发送输入或控制键.' + commandGuidance,
+    'terminal session send input control key enter', 'admin', 'medium', {
       ...session, ...paging, input: text('原样发送的文本，执行命令可同时指定回车键').optional(),
       key: z.enum(['ctrl_c', 'ctrl_d', 'ctrl_z', 'enter']).describe('在文本之后发送的控制键').optional(),
       wait_ms: z.int().min(0).max(10_000).describe('等待回显的毫秒数，最多十秒').optional(),
@@ -154,8 +155,8 @@ export function createTerminalToolkit({ config, panelManager, redactor }: Termin
   register('terminal_session_close', '关闭指定终端交互会话并释放后端进程.',
     'terminal close session disconnect', 'maintenance', 'low', session,
     (a, id) => sessionManager.closeSession(id, a.session_id));
-  register('terminal_task_start', '启动长时间后台终端运维任务.',
-    'terminal start background task job shell', 'admin', 'high', commandFields,
+  register('terminal_task_start', '启动长时间后台终端运维任务.' + commandGuidance,
+    'terminal start background task job shell', 'admin', 'medium', commandFields,
     (a, id) => taskManager.startTask(id, parseTarget(a), a.command, options(a)));
   register('terminal_task_status', '查询后台终端任务状态、耗时与增量输出.',
     'terminal background task status output cursor', 'readonly', 'low', { ...task, ...paging },

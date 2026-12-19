@@ -14,14 +14,14 @@
   "moduleCount": 60,
   "permissions": {
     "readonly": 376,
-    "maintenance": 26,
-    "admin": 439
+    "maintenance": 286,
+    "admin": 179
   },
   "risks": {
     "low": 376,
-    "medium": 26,
-    "high": 413,
-    "critical": 26
+    "medium": 286,
+    "high": 155,
+    "critical": 24
   },
   "modules": {
     "acme": {

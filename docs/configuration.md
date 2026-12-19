@@ -81,7 +81,7 @@ node dist/index.js --config config.yaml --check-config
 | `signature_version` | `'hmac-sha256' \| 'md5'` | `'md5'` | 默认使用 `md5`，兼容全系列 1Panel v2。v2.6 及以上面板可单独切换为 `hmac-sha256`。显式配置的签名算法不会自动切换。 |
 | `api_version` | `'v2' \| 'v1'` | `'v2'` | 面板 API 版本。当前仅完整实现 `v2`；设为 `v1` 会加载占位适配器，所有调用返回 `UNSUPPORTED_VERSION`。 |
 | `default` | `boolean` | `false` | 是否作为默认面板。多面板环境下，只读工具未传 `panel_id` 时路由到默认面板；**多面板写操作始终要求显式指定 `panel_id`**。单面板配置无需手动设置即可自动作为默认面板。 |
-| `protected` | `boolean` | `false` | 受保护标记（推荐给生产 VPS 开启）。结合 `security.approval.require_for_protected_panels: true`，对受保护面板的所有写操作都会触发两阶段审批。 |
+| `protected` | `boolean` | `false` | 在维护模式下，默认对受保护面板的所有写操作申请审批。管理员模式免审批，生产面板建议单独设置维护或只读上限。 |
 | `tags` | `string[]` | `[]` | 分组标签数组（如 `[production, web, hk]`），供批量工具按 `tags` 筛选目标（多标签按“任一匹配”过滤，与 `panel_ids` 同时传入时取交集）。 |
 | `timeout_ms` | `integer` | `15000` | 单次 HTTP 请求与终端 WS 握手的超时预算（毫秒，正整数）。 |
 | `max_concurrency` | `integer` | `4` | 发往该面板的并发请求信号量上限（正整数）。 |
@@ -100,7 +100,7 @@ node dist/index.js --config config.yaml --check-config
 
 | 字段 | 类型 | 默认值 | 说明与约束 |
 | --- | --- | --- | --- |
-| `max_permission` | `'readonly' \| 'maintenance' \| 'admin'` | `'readonly'` | 全局暴露的工具最高权限等级。默认最小权限仅暴露只读工具。`approval_approve` 需要 `maintenance`，终端命令执行（`terminal_exec` 等）需要 `admin`。 |
+| `max_permission` | `'readonly' \| 'maintenance' \| 'admin'` | `'readonly'` | 默认只读，仅开放 386 个查询工具。维护（Auto Mode）与管理员（Full Access）均开放 861 个工具，含终端和审批。维护模式默认放行常规操作，高危需审批。管理员模式允许所有已启用操作，免审批。数量均为名单过滤前的值。 |
 | `enabled_modules` | `string[]`（可选） | 未设置（允许所有模块） | 模块白名单。一旦设置，仅属于所列模块的工具会被启用；**如需使用面板管理、审批、审计或批量工具，请记得把 `panel`、`approval`、`audit`、`batch` 一并列入**。 |
 | `disabled_modules` | `string[]`（可选） | 未设置 | 模块黑名单。**黑名单优先级高于白名单**。 |
 | `allow_tools` | `string[]`（可选） | 未设置（允许所有工具） | 工具名白名单，支持 glob 通配符（使用 Node.js `path.matchesGlob`，如 `panel_*`、`docker_*`）。 |
@@ -118,12 +118,18 @@ node dist/index.js --config config.yaml --check-config
 
 | 字段 | 类型 | 默认值 | 说明与约束 |
 | --- | --- | --- | --- |
-| `enabled` | `boolean` | `true` | 是否开启普通高风险审批门禁。注意：**批量写操作始终强制审批，即使关闭此项也不会放行**。 |
+| `enabled` | `boolean` | `true` | 维护模式审批总开关，关闭后也跳过批量和受保护面板审批。只读限制始终有效。 |
 | `ttl_seconds` | `integer` | `300` | 审批单有效期（秒）。过期后无法批准或消费。 |
-| `require_for_admin_writes` | `boolean` | `true` | 权限等级为 `admin` 的写操作是否触发审批。 |
-| `require_for_protected_panels` | `boolean` | `true` | 目标包含 `protected: true` 面板的写操作是否触发审批。 |
-| `require_for_batch_writes` | `boolean` | `true` | 批量写操作审批标记。现行分发器对所有批量写操作无条件强制审批，此项仅保留配置显式声明，不可通过设为 `false` 跳过批量写入审批。 |
-| `dangerous_command_patterns` | `string[]` | `['\\brm\\s+-[^\\s]*r', '\\b(mkfs\|reboot\|shutdown\|poweroff\|dd)\\b']` | 补充高危命令正则表达式列表，用于匹配 `command` 与 `input` 参数（在内置高危正则规则之外额外叠加检查）。YAML 中建议使用单引号避免反斜杠被转义；无效正则会在启动校验时报错。 |
+| `require_for_admin_writes` | `boolean` | `true` | 兼容旧 YAML。工具标为 `admin` 不再单独触发审批，此字段不改变风险判定。 |
+| `require_for_protected_panels` | `boolean` | `true` | 维护模式下写入任意受保护目标均需审批，包括终端命令。 |
+| `require_for_batch_writes` | `boolean` | `false` | 显式开启后，维护模式下所有批量写 API 和批量终端命令均需审批。关闭时仍检查具体接口、命令和目标。 |
+| `dangerous_command_patterns` | `string[]` | `[]` | 维护模式下补充内置灾难命令规则，检查 `command`、`input`、`shell`、`script`、`cmd`。正则建议用 YAML 单引号，无效表达式会在启动时被拒绝。 |
+
+批量写入先逐台检查，含只读目标则整批拒绝，含维护目标则整批按维护模式判断，全为管理员则跳过审批。无特定面板的内置工具使用全局模式。
+
+维护模式下，非终端高危和极高危 API（包括批量嵌套调用）、灾难命令和自定义规则命中时均需审批。容器 `restart` 等明确常规动作默认放行。对普通 `rm`、`dd` 等命令，模型按上下文判断，确有风险时在调用顶层传 `require_approval: true` 和可选中文 `risk_reason`。详见[审批条件与命令规则](security.md)。
+
+**升级提示** 旧 YAML 中显式配置的批量审批和正则继续生效。如需默认行为，改为 `require_for_batch_writes: false` 和 `dangerous_command_patterns: []`。原先依靠 `admin` 模式下的审批保护生产环境时，请将全局或生产面板上限改为 `maintenance`。
 
 #### `security.idempotency`
 
@@ -179,9 +185,11 @@ node dist/index.js --config config.yaml --check-config
 
 ### 场景一：多台独立 1Panel 社区版 + 生产保护 + 自签 CA
 
-适用于通过同一套 MCP Server 管理生产与测试两台独立社区版 VPS，生产面板仅允许维护级操作且强制审批，测试面板允许管理员级操作并作为只读默认目标：
+以下配置让香港生产面板对每次写入申请审批，新加坡生产面板只读，测试面板免审批并作为默认查询目标。
 
 ```yaml
+tools:
+  max_permission: admin
 panels:
   - id: prod-hk
     name: 香港生产节点

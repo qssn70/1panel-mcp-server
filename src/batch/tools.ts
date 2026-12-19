@@ -4,6 +4,7 @@ import type { ToolDefinition } from '../types/tool.js';
 import type { TerminalTarget, TerminalExecResult } from '../types/terminal.js';
 import { PanelApiError } from '../types/panel.js';
 import { BatchFailure, runBatch, type BatchOptions } from './engine.js';
+import { commandGuidance } from '../terminal/command.js';
 import { resolveBatch } from '../security/cross-server.js';
 
 export type BatchTerminalExecutor = (options: {
@@ -27,7 +28,7 @@ export const batchTools: readonly ToolDefinition[] = [
     permission: 'readonly', riskLevel: 'low', isWrite: false, inputSchema: { ...schema, properties },
   },
   {
-    ...common, name: 'batch_api_call', description: '按面板或标签批量调用已启用的面板接口，写操作须审批.',
+    ...common, name: 'batch_api_call', description: '按面板或标签批量调用已启用的面板接口，按目标面板和接口风险判断审批.',
     searchHint: 'batch api call multiple panels tags operations',
     permission: 'readonly', riskLevel: 'low', isWrite: false,
     inputSchema: { ...schema, required: ['tool_name'], properties: {
@@ -36,9 +37,9 @@ export const batchTools: readonly ToolDefinition[] = [
     } },
   },
   {
-    ...common, name: 'batch_terminal_exec', description: '审批后在多个面板或单面板的多台主机上执行终端命令.',
+    ...common, name: 'batch_terminal_exec', description: '在多个面板或单面板的多台主机上执行终端命令.' + commandGuidance,
     searchHint: 'batch terminal exec ssh command hosts panels',
-    permission: 'admin', riskLevel: 'critical', isWrite: true,
+    permission: 'admin', riskLevel: 'medium', isWrite: true,
     inputSchema: { ...schema, required: ['command'], properties: {
       ...properties, panel_id: { type: 'string' }, command: { type: 'string', minLength: 1 },
       host_ids: { type: 'array', items: { type: 'integer', minimum: 1 }, minItems: 1, uniqueItems: true },

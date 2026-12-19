@@ -34,12 +34,12 @@
 | 类别 | 等级 | 工具数 |
 | --- | --- | ---: |
 | 权限 | readonly | 376 |
-| 权限 | maintenance | 26 |
-| 权限 | admin | 439 |
+| 权限 | maintenance | 286 |
+| 权限 | admin | 179 |
 | 风险 | low | 376 |
-| 风险 | medium | 26 |
-| 风险 | high | 413 |
-| 风险 | critical | 26 |
+| 风险 | medium | 286 |
+| 风险 | high | 155 |
+| 风险 | critical | 24 |
 
 ## 模块明细
 
@@ -110,6 +110,7 @@
 
 以下特殊映射由生成目录和执行器共同处理。覆盖率统计工具定义，实际调用仍需在目标面板验证。
 
+- `POST /containers/operate` 将容器删除动作 `delete` 转换为上游的 `remove`。
 - `POST /core/auth/login` 将 `EntranceCode` 作为独立请求头发送。
 - `POST /core/commands/upload` 将 `file_base64` 解码到表单的 `file` 字段，文件名取自 `filename`。
 - `POST /toolbox/clean` 的请求体是数组，发送时需要取出 `request` 字段的值。

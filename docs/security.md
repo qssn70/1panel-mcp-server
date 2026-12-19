@@ -6,24 +6,24 @@
 
 ## 一、三级权限模型
 
-所有 861 个工具均标注了明确的权限等级（从低到高）：`readonly` < `maintenance` < `admin`。
+全局 `tools.max_permission` 决定工具可见性。未配置模块或工具过滤时，各模式的行为如下。
 
-| 权限等级 | 定位 | 典型工具范围 |
-| --- | --- | --- |
-| `readonly`（默认） | 只读查询与诊断 | 376 个只读 API 工具（如概览、列表、日志查询、状态监控）、`panel_list`、`panel_health_check`、`approval_list_pending`、`audit_query`、`batch_health_check`、`batch_api_call`（基础可见等级；实际执行时动态对齐目标工具权限与各面板上限）、`terminal_session_read`、`terminal_session_list`、`terminal_task_status`、`terminal_ssh_hosts`。 |
-| `maintenance` | 常规运维启停与控制 | 26 个维护类 API 工具（如网站启停 `website_operate`、备份/同步等）、`approval_approve`、`approval_reject`、`terminal_session_resize`、`terminal_session_close`、`terminal_task_cancel`。 |
-| `admin` | 变更配置、删除与终端执行 | 439 个管理类 API 工具（创建/修改/删除资源、容器操作 `docker_operate`、含自定义 Shell 参数的接口、防火墙/SSH/认证/磁盘管理等）、`terminal_exec`、`terminal_session_open`、`terminal_session_send`、`terminal_task_start`、`batch_terminal_exec`。 |
+| 模式 | 可见工具 | 执行规则 |
+| --- | ---: | --- |
+| `readonly`（默认只读） | 386 | 仅允许 `permission: readonly` 且 `isWrite: false` 的工具。可查终端状态，不能执行命令。批量 API 只能嵌套只读工具。 |
+| `maintenance`（维护 / Auto Mode） | 861 | 常规操作和安全命令默认放行，高危请求先审批。可使用删除、终端、批量和审批工具。 |
+| `admin`（管理员 / Full Access） | 861 | 所有已启用操作免审批，包括灾难命令、受保护面板写入、批量写入及模型主动申请审批的请求。 |
 
-> 上述 API 分布来自 `src/generated/coverage-summary.json`（376 + 26 + 439 = 841 个生成工具），加上 6 个内置工具、3 个批量工具与 11 个终端工具，合计 861 个工具。
+`enabled_modules`、`disabled_modules`、`allow_tools` 和 `deny_tools` 在所有模式下均有效，黑名单优先。目标面板的生效模式为 `min(tools.max_permission, panel.max_permission ?? 'admin')`，顺序为 `readonly < maintenance < admin`。无目标面板的内置工具使用全局模式。
 
-### 全局权限与单面板权限组合
+批量调用先逐台校验。只要有只读目标就拒绝整批写入。任一目标为维护模式时，对整批请求统一判定审批。全部目标均为管理员模式时直接执行。所有模式均保留显式目标、脱敏、写入零自动重试、幂等和审计机制。
 
-- **全局可见性**：`tools.max_permission` 默认值为 `readonly`，决定哪些工具会出现在 `tools/list` 中，同时配合 `enabled_modules` / `disabled_modules` / `allow_tools` / `deny_tools` 做进一步裁剪（黑名单永远优先于白名单）。
-- **单面板执行上限**：每台面板可单独配置 `panels[].max_permission`（未设置时按 `admin` 计算）。实际执行时取二者较低值：`min(tools.max_permission, panel.max_permission)`。
-- **最小权限建议**：
-  - 初次接入先保持全局 `readonly`，跑通面板连通性、巡检与 Tool Search 后再按需提升。
-  - 生产面板建议设置 `protected: true`，并按实际需求把生产面板的 `max_permission` 限制在 `readonly` 或 `maintenance`，仅在测试面板开放 `admin`。
-  - `approval_approve` 的权限门槛为 `maintenance`，在维护档位与管理员档位均可使用标准两步审批，且执行目标工具时仍会进行完整的权限与面板校验。
+静态标签用于风险分类和审计，维护模式可以调用带 `admin` 标签的工具。完整目录还包括 6 个内置、3 个批量和 11 个终端工具。
+
+| 统计范围 | readonly | maintenance | admin | low | medium | high | critical |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 841 个生成 API | 376 | 286 | 179 | 376 | 286 | 155 | 24 |
+| 全部 861 个工具 | 386 | 291 | 184 | 389 | 292 | 156 | 24 |
 
 ---
 
@@ -31,25 +31,27 @@
 
 ### 1. 触发条件
 
-在分发器执行工具前，满足以下**任一条件**且 `security.approval.enabled: true` 时（其中条件 1 无条件强制生效），不会立即执行，而是先生成一条待审批记录并返回审批摘要：
+仅在维护模式且 `security.approval.enabled` 为 `true`（默认）时启用审批。命中任一条件就先返回审批摘要，用户批准后再执行。
 
-1. **批量写操作（无条件强制）**：`batch_terminal_exec` 或嵌套调用写接口的 `batch_api_call`。即使将 `security.approval.enabled` 或 `require_for_batch_writes` 设为 `false`，分发器依然强制要求审批。
-2. **写入受保护面板**：`require_for_protected_panels: true` 且为写操作，且目标中至少包含一台 `protected: true` 的面板。
-3. **管理员级写操作**：`require_for_admin_writes: true` 且为 `admin` 权限的写操作。
-4. **高危 / 极高危工具**：工具风险等级为 `high` 或 `critical`。
-5. **命中高危命令规则**：参数中的 `command` 或 `input` 命中以下任意规则：
-   - **内置 6 类规则**（不可关闭）：
-     - 递归或强制删除文件（`rm` 带 `-r` / `-f` / `--recursive` / `--force`）
-     - 格式化或覆盖磁盘数据（`mkfs`、`wipefs`、`dd`、`fdisk`、`shred`、`blkdiscard`）
-     - 关闭或重启主机（`reboot`、`shutdown`、`poweroff`、`halt`、`init 0/6`、`systemctl reboot/poweroff`）
-     - 删除或清空数据库对象（`drop` / `truncate` `table` / `database`）
-     - 下载并直接运行远程脚本（`curl` / `wget` 管道送入 `sh` / `bash` / `sudo sh`）
-     - 递归修改文件权限（`chmod -R` / `chown -R`）
-   - **自定义规则**：`security.approval.dangerous_command_patterns` 中配置的正则表达式。
+- **模型判断高危**。对普通 `rm`、`dd`、`chmod`、`chown`、`kill` 等按参数、目标和可恢复性判断。确有风险时传 `require_approval: true`，可用 `risk_reason` 写明中文原因，摘要会展示脱敏后的说明。例如删除生产数据时说明“将永久删除生产业务数据”。
+- **命令命中规则**。检查 `command`、`input`、`shell`、`script`、`cmd`。内置规则见下表。自定义 `dangerous_command_patterns` 默认为 `[]`，显式配置的正则仍会独立触发审批。模型传 `false` 无法取消这些规则。
+- **高风险非终端 API**。单次或 `batch_api_call` 嵌套的 `high` / `critical` 接口需审批，包括删除、特权配置和自定义脚本。复合接口只检查其声明的 `operation` 或 `operate`。常规动作 `start`、`stop`、`restart`、`reload`、`pause`、`unpause`、`enable` 可按中风险放行。系统重启和关闭防火墙仍需审批。高危接口缺少明确的安全动作时保持原风险，`delete`、`remove`、`kill`、`destroy`、`uninstall`、`purge` 等破坏动作触发审批。
+- **写入受保护面板**。`require_for_protected_panels` 默认开启，任一目标为 `protected: true` 就需审批。终端执行也按写入处理。
+- **可选的批量写入审批**。`require_for_batch_writes` 默认关闭，显式开启后所有批量写 API 和 `batch_terminal_exec` 均需审批。默认情况下，在未受保护面板上批量执行 `uptime`、`ls`、`df -h` 直接放行。批量调用的审批字段放在顶层。
+
+| 内置规则 | 典型目标或命令 |
+| --- | --- |
+| 删除根或关键系统目录 | `rm` 明确删除 `/`、`/*` 或根下的 bin、boot、dev、etc、lib、lib64、proc、root、sbin、sys、usr、var 目录及其通配内容 |
+| 破坏磁盘 | `mkfs*`、`wipefs`、`fdisk`、`parted`、`blkdiscard`、`shred` 或 `dd` 明确写入 `/dev/sda`、`/dev/nvme0n1` 等裸设备 |
+| 关闭或重启主机 | `reboot`、`shutdown`、`poweroff`、`halt`、`init 0/6`、`systemctl reboot/poweroff/halt` |
+| 删除或清空数据库对象 | `DROP DATABASE`、`DROP TABLE`、`TRUNCATE TABLE` |
+| 下载并执行远程脚本 | `curl` 或 `wget` 通过管道直接送入 `sh` 或 `bash`，包括经 `sudo` 执行 |
+
+命令规则只检查单次请求的文本，无法完整解析 Shell 展开、别名或分次输入。模型仍需评估上下文。旧 YAML 的 `require_for_admin_writes` 可继续保留，权限标签本身不再触发审批。升级时请检查旧的批量开关和正则，显式配置会继续生效。
 
 ### 2. 防篡改、有效期与一次性核销
 
-- **参数哈希绑定**：生成审批单时，服务端会将 `toolName`、目标 `panelIds` 以及剔除顶层控制字段（`approval_id`、`idempotency_key`、`confirm_approved`）后的**规范化 JSON（按键递归排序）的 SHA-256 哈希**绑定到审批单 `apr_<12位十六进制>`。重试时哪怕改动了一个嵌套参数、更换了目标面板或换了工具，都会直接拒绝。
+- **参数哈希绑定**：生成审批单时，服务端会将 `toolName`、目标 `panelIds` 以及剔除顶层控制字段（`approval_id`、`idempotency_key`、`confirm_approved`、`require_approval`、`risk_reason`）后的**规范化 JSON（按键递归排序）的 SHA-256 哈希**绑定到审批单 `apr_<12位十六进制>`。重试时哪怕改动了一个嵌套参数、更换了目标面板或换了工具，都会直接拒绝。
 - **TTL 过期**：审批单默认有效期 `300` 秒（`security.approval.ttl_seconds`），超时自动转为 `expired` 不可再用。
 - **一次性核销**：验证通过后审批单状态立即置为 `consumed`，同一 `approval_id` 严禁重复使用。
 - **审批存储位置**：审批单保存在服务进程内存中，服务重启后未消费的审批单会清空（需重新申请）。
@@ -65,7 +67,7 @@
 
 ### 4. 微信快捷确认的信任边界（重要）
 
-- **服务端能保证的边界**：参数与目标面板不可篡改、审批单在 TTL 内有效且只能一次性核销、批量写操作无法绕过审批、每次申请/批准/拒绝/执行均写入脱敏审计日志。
+- **服务端能保证的边界**：参数与目标面板不可篡改、审批单在 TTL 内有效且只能一次性核销、命中审批条件时整批统一核销、默认将每次申请/批准/拒绝/执行均写入脱敏审计日志。
 - **服务端无法独立验证的边界**：MCP 协议本身不感知微信群聊/私聊的发送者身份，也不直接展示独立审批按钮。无论是 `approval_approve` 还是 `confirm_approved: true`，本质上都依赖 **Hermes Agent 严格遵守系统指令（禁止未经用户明确回复擅自批准）** 以及 **微信渠道侧的白名单/鉴权机制**（仅允许受信任运维本人向 Agent 下达指令，防止群聊中其他成员或外部提示词注入诱导模型自行批准）。
 - **建议**：若接入多人可见渠道，务必在渠道层限制仅授权管理员账号可触发运维 Agent，并对生产面板收紧 `max_permission` 或通过 `deny_tools` 封禁不可逆删除类工具。
 
@@ -108,7 +110,7 @@
 
 - **多面板强制显式目标**：
   - 配置 2 台及以上面板时，单面板写操作未传 `panel_id` 会直接拒绝，并列出可选面板 ID 与名称。
-  - 批量写操作未传 `panel_ids` 且未传 `tags` 会直接拒绝。
+  - 批量写操作必须指定 `panel_ids` 或 `tags`，批量终端也可用 `panel_id` 指定单台面板。
   - `panel_ids` 中只要包含任意一个不存在的面板 ID，整批操作立即拒绝；`panel_id` 不可与 `panel_ids`/`tags` 混用；`host_ids` 仅允许配合单个面板使用。
 - **单面板熔断器**：每台面板独立维护熔断器（默认连续 3 次网络/超时/5xx 失败即进入 `open` 熔断状态 30 秒，冷却后 `half_open` 允许单次探测恢复），单台 VPS 故障不影响其他 VPS 运维。
 - **HTTP 传输安全**：
