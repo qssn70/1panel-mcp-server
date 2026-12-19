@@ -1,0 +1,1880 @@
+modules:
+  AI: { slug: ai, name: 人工智能 }
+  API Key: { slug: api_key, name: 接口密钥 }
+  Alert: { slug: alert, name: 告警 }
+  App: { slug: app, name: 应用商店 }
+  Auth: { slug: auth, name: 身份认证 }
+  Backup Account: { slug: backup, name: 备份账户 }
+  Clam: { slug: clam, name: 病毒扫描 }
+  Command: { slug: command, name: 快捷命令 }
+  Container: { slug: docker, name: 容器 }
+  Container Compose: { slug: docker_compose, name: 容器编排 }
+  Container Compose-template: { slug: docker_template, name: 编排模板 }
+  Container Docker: { slug: docker_engine, name: 容器引擎 }
+  Container Image: { slug: docker_image, name: 容器镜像 }
+  Container Image-repo: { slug: docker_repo, name: 镜像仓库 }
+  Container Network: { slug: docker_network, name: 容器网络 }
+  Container Volume: { slug: docker_volume, name: 数据卷 }
+  Cronjob: { slug: cronjob, name: 计划任务 }
+  Dashboard: { slug: dashboard, name: 概览 }
+  Database: { slug: database, name: 数据库 }
+  Database Common: { slug: db_common, name: 数据库通用配置 }
+  Database Mysql: { slug: mysql, name: MySQL 数据库 }
+  Database Mongodb: { slug: mongodb, name: MongoDB 数据库 }
+  Database PostgreSQL: { slug: postgresql, name: PostgreSQL 数据库 }
+  Database Redis: { slug: redis, name: Redis 数据库 }
+  Device: { slug: device, name: 系统设备 }
+  Disk Management: { slug: disk, name: 磁盘管理 }
+  FTP: { slug: ftp, name: 文件传输 }
+  Fail2ban: { slug: fail2ban, name: 防暴力破解 }
+  File: { slug: file, name: 文件管理 }
+  Firewall: { slug: firewall, name: 防火墙 }
+  Health: { slug: health, name: 健康检查 }
+  Host: { slug: host, name: 主机 }
+  Host Network: { slug: network, name: 主机网络 }
+  Host tool: { slug: host_tool, name: 主机工具 }
+  Logs: { slug: logs, name: 日志 }
+  McpServer: { slug: mcp, name: MCP 服务 }
+  Menu Setting: { slug: menu, name: 菜单设置 }
+  Monitor: { slug: monitor, name: 监控 }
+  OpenResty: { slug: openresty, name: 网页服务器 }
+  PHP Extensions: { slug: php_ext, name: PHP 扩展 }
+  Process: { slug: process, name: 进程 }
+  Runtime: { slug: runtime, name: 运行环境 }
+  RuntimeDiagnostics: { slug: diagnostics, name: 运行诊断 }
+  SSH: { slug: ssh, name: 远程登录 }
+  ScriptLibrary: { slug: script, name: 脚本库 }
+  System Group: { slug: group, name: 系统分组 }
+  System Setting: { slug: system, name: 系统设置 }
+  TaskLog: { slug: task_log, name: 任务日志 }
+  Terminal: { slug: terminal, name: 终端 }
+  VirtualMachine: { slug: vm, name: 虚拟机 }
+  Website: { slug: website, name: 网站 }
+  Website Acme: { slug: acme, name: ACME 账户 }
+  Website CA: { slug: ca, name: 证书颁发机构 }
+  Website DNS: { slug: dns, name: 域名解析 }
+  Website Domain: { slug: domain, name: 网站域名 }
+  Website HTTPS: { slug: https, name: 网站加密访问 }
+  Website Nginx: { slug: nginx, name: 网站服务器配置 }
+  Website PHP: { slug: php, name: 网站 PHP 配置 }
+  Website SSL: { slug: ssl, name: SSL 证书 }
+  Website Template: { slug: website_template, name: 网站模板 }
+
+words:
+  create: 创建
+  delete: 删除
+  update: 更新
+  search: 搜索
+  list: 列出
+  get: 获取
+  start: 启动
+  stop: 停止
+  restart: 重启
+  install: 安装
+  uninstall: 卸载
+  upgrade: 升级
+  backup: 备份
+  restore: 还原
+  sync: 同步
+  test: 测试
+  check: 检查
+  export: 导出
+  import: 导入
+  download: 下载
+  upload: 上传
+  clean: 清理
+  prune: 清理
+  logs: 日志
+  stats: 统计
+  exec: 执行
+  add: 添加
+  remove: 移除
+  reset: 重置
+  load: 读取
+  read: 读取
+  reload: 重载
+  write: 写入
+  save: 保存
+  modify: 修改
+  change: 更改
+  edit: 编辑
+  detail: 详情
+  details: 详情
+  status: 状态
+  count: 统计
+  options: 选项
+  tree: 树形列表
+  operate: 操作
+  op: 操作
+  run: 运行
+  info: 信息
+  show: 显示
+  find: 查找
+  query: 查询
+  page: 分页查询
+  clear: 清空
+  recover: 恢复
+  rollback: 回滚
+  verify: 验证
+  connect: 连接
+  renew: 续签
+  bind: 绑定
+  unbind: 解绑
+  login: 登录
+  logout: 退出
+  enable: 启用
+  disable: 禁用
+  close: 关闭
+  open: 开启
+  batch: 批量
+  handle: 执行
+  scan: 扫描
+  preview: 预览
+  compose: 编排
+  pull: 拉取
+  push: 推送
+  build: 构建
+  tag: 标签
+  commit: 提交
+  cancel: 取消
+  approve: 批准
+  grant: 授权
+  revoke: 撤销
+  rename: 重命名
+  copy: 复制
+  move: 移动
+  mount: 挂载
+  unmount: 卸载
+  partition: 分区
+  format: 格式
+  compress: 压缩
+  decompress: 解压
+  retry: 重试
+  refresh: 刷新
+  switch: 切换
+  attach: 连接
+  config: 配置
+  settings: 设置
+  service: 服务
+  model: 模型
+  server: 服务器
+  command: 命令
+  host: 主机
+  network: 网络
+  database: 数据库
+  container: 容器
+  app: 应用
+  website: 网站
+  file: 文件
+  directory: 目录
+  path: 路径
+  port: 端口
+  firewall: 防火墙
+  image: 镜像
+  volume: 数据卷
+  user: 用户
+  account: 账户
+  auth: 认证
+  key: 密钥
+  token: 令牌
+  password: 密码
+  domain: 域名
+  certificate: 证书
+  proxy: 代理
+  snapshot: 快照
+  process: 进程
+  system: 系统
+  panel: 面板
+  disk: 磁盘
+  storage: 存储
+  memory: 内存
+  monitor: 监控
+  resource: 资源
+  cronjob: 计划任务
+  job: 任务
+  task: 任务
+  log: 日志
+  group: 分组
+  permission: 权限
+  policy: 策略
+  rule: 规则
+  route: 路由
+  address: 地址
+  cache: 缓存
+  template: 模板
+  runtime: 运行环境
+  terminal: 终端
+  script: 脚本
+  tool: 工具
+  version: 版本
+  data: 数据
+  base: 基础
+  node: 节点
+  name: 名称
+  type: 类型
+  agent: 智能体
+  plugin: 插件
+  skill: 技能
+  provider: 提供商
+  channel: 渠道
+  session: 会话
+  source: 来源
+  target: 目标
+  value: 值
+  default: 默认
+  time: 时间
+  size: 大小
+  limit: 限制
+  mode: 模式
+
+# 路径使用归一化占位符，避免同路径不同方法的描述混用。
+descriptions:
+  POST /ai/accounts: 创建模型服务
+  POST /ai/accounts/counts: 按提供商统计模型服务数量
+  POST /ai/accounts/delete: 删除模型服务
+  POST /ai/accounts/models: 列出服务提供的模型
+  POST /ai/accounts/models/create: 为服务添加模型
+  POST /ai/accounts/models/delete: 从服务中删除模型
+  POST /ai/accounts/models/discover: 发现自定义提供商的模型
+  POST /ai/accounts/models/update: 更新服务的模型配置
+  GET /ai/accounts/providers: 获取模型服务提供商
+  POST /ai/accounts/search: 分页查询模型服务
+  POST /ai/accounts/update: 更新模型服务
+  POST /ai/accounts/verify: 验证模型服务连接
+  POST /ai/agents: 创建智能体
+  POST /ai/agents/agent/bind: 绑定智能体角色与渠道
+  POST /ai/agents/agent/channels: 读取角色的渠道配置
+  POST /ai/agents/agent/create: 创建智能体角色
+  POST /ai/agents/agent/delete: 删除智能体角色
+  POST /ai/agents/agent/list: 列出已配置的智能体角色
+  POST /ai/agents/agent/md/list: 列出角色的 Markdown 文件
+  POST /ai/agents/agent/md/update: 更新角色的 Markdown 文件
+  POST /ai/agents/agent/unbind: 解绑角色与渠道
+  POST /ai/agents/batch/install: 批量安装智能体
+  POST /ai/agents/batch/operate: 批量操作智能体
+  POST /ai/agents/batch/skill/install: 批量安装智能体技能
+  POST /ai/agents/batch/upgrade: 批量升级智能体
+  POST /ai/agents/channel/delete: 删除智能体渠道配置
+  POST /ai/agents/channel/dingtalk/get: 查看钉钉渠道配置
+  POST /ai/agents/channel/dingtalk/update: 更新钉钉渠道配置
+  POST /ai/agents/channel/discord/get: 查看 Discord 渠道配置
+  POST /ai/agents/channel/discord/update: 更新 Discord 渠道配置
+  POST /ai/agents/channel/feishu/get: 查看飞书渠道配置
+  POST /ai/agents/channel/feishu/switch: 切换到 OpenClaw 内置飞书插件
+  POST /ai/agents/channel/feishu/update: 更新飞书渠道配置
+  POST /ai/agents/channel/pairing/approve: 批准智能体渠道配对码
+  POST /ai/agents/channel/qqbot/get: 查看 QQ 机器人配置
+  POST /ai/agents/channel/qqbot/update: 更新 QQ 机器人配置
+  POST /ai/agents/channel/telegram/get: 查看 Telegram 渠道配置
+  POST /ai/agents/channel/telegram/update: 更新 Telegram 渠道配置
+  POST /ai/agents/channel/wecom/get: 查看企业微信渠道配置
+  POST /ai/agents/channel/wecom/update: 更新企业微信渠道配置
+  POST /ai/agents/channel/weixin/get: 查看微信渠道配置
+  POST /ai/agents/channel/weixin/login: 登录智能体微信渠道
+  POST /ai/agents/config-file/get: 读取智能体配置文件
+  POST /ai/agents/config-file/update: 更新智能体配置文件
+  POST /ai/agents/delete: 删除智能体
+  POST /ai/agents/delete/check: 检查能否删除智能体
+  POST /ai/agents/hermes/chat/sessions: 列出 Hermes 聊天会话
+  POST /ai/agents/hermes/chat/sessions/delete: 删除 Hermes 聊天会话
+  POST /ai/agents/hermes/chat/sessions/rename: 重命名 Hermes 聊天会话
+  POST /ai/agents/model/get: 查看智能体模型配置
+  POST /ai/agents/model/update: 更新智能体模型配置
+  POST /ai/agents/other/get: 查看智能体其他配置
+  POST /ai/agents/other/update: 更新智能体其他配置
+  POST /ai/agents/overview: 查看智能体概览
+  POST /ai/agents/plugin/check: 检查智能体插件安装状态
+  POST /ai/agents/plugin/install: 安装智能体插件
+  POST /ai/agents/plugin/uninstall: 卸载智能体插件
+  POST /ai/agents/plugin/upgrade: 升级智能体插件
+  POST /ai/agents/plugins/install: 安装 OpenClaw 市场插件
+  POST /ai/agents/plugins/list: 列出 OpenClaw 插件
+  POST /ai/agents/plugins/operate: 管理 OpenClaw 插件
+  POST /ai/agents/plugins/search: 搜索 OpenClaw 插件
+  POST /ai/agents/remark: 更新智能体备注
+  POST /ai/agents/search: 分页查询智能体
+  POST /ai/agents/security/get: 查看智能体安全配置
+  POST /ai/agents/security/update: 更新智能体安全配置
+  POST /ai/agents/skills/install: 安装智能体技能
+  POST /ai/agents/skills/list: 列出智能体技能
+  POST /ai/agents/skills/search: 搜索智能体技能
+  POST /ai/agents/skills/uninstall: 卸载智能体技能
+  POST /ai/agents/skills/update: 更新智能体技能状态
+  POST /ai/agents/token/reset: 重置智能体令牌
+  POST /ai/agents/website/bind: 绑定智能体网站
+  POST /ai/agents/website/unbind: 解绑智能体网站
+  POST /ai/domain/bind: 绑定 AI 服务域名
+  POST /ai/domain/get: 查看 AI 服务绑定域名
+  POST /ai/domain/update: 更新 AI 服务绑定域名
+  GET /ai/gpu/load: 查看 GPU 或 XPU 信息
+  GET /ai/gpu/options: 列出可用处理器选项
+  POST /ai/gpu/search: 查询显卡监控数据
+  POST /ai/mcp/domain/bind: 绑定 MCP 服务域名
+  GET /ai/mcp/domain/get: 查看 MCP 服务绑定域名
+  POST /ai/mcp/domain/update: 更新 MCP 服务绑定域名
+  POST /ai/mcp/search: 查询 MCP 服务列表
+  POST /ai/mcp/server: 创建 MCP 服务
+  POST /ai/mcp/server/connection/test: 测试 MCP 服务连接
+  POST /ai/mcp/server/del: 删除 MCP 服务
+  POST /ai/mcp/server/detail: 查看 MCP 服务详情
+  POST /ai/mcp/server/op: 管理 MCP 服务运行状态
+  POST /ai/mcp/server/status/sync: 同步 MCP 服务状态
+  POST /ai/mcp/server/update: 更新 MCP 服务
+  POST /xpack/model/downloader/featured/search: 分页查询精选模型
+  POST /xpack/model/downloader/featured/sync: 同步精选模型
+  POST /xpack/model/downloader/featured/sync/status: 设置精选模型自动同步
+  POST /xpack/model/downloader/hf/download: 下载 Hugging Face 模型到服务器
+  POST /xpack/model/downloader/hf/info: 查看 Hugging Face 模型详情
+  POST /xpack/model/downloader/hf/search: 搜索 Hugging Face 模型
+  POST /xpack/model/downloader/local/delete: 删除本地模型
+  POST /xpack/model/downloader/local/search: 分页查询本地模型
+  POST /xpack/model/downloader/modelscope/download: 下载 ModelScope 模型到服务器
+  POST /xpack/model/downloader/modelscope/info: 查看 ModelScope 模型详情
+  POST /xpack/model/downloader/modelscope/search: 搜索 ModelScope 模型
+  GET /xpack/model/downloader/settings: 查看模型下载器设置
+  POST /xpack/model/downloader/settings: 更新模型下载器设置
+  POST /xpack/model/downloader/tasks/cancel: 取消模型下载任务
+  POST /xpack/model/downloader/tasks/remove: 移除模型下载任务
+  POST /xpack/model/downloader/tasks/retry: 重试模型下载任务
+  POST /xpack/model/downloader/tasks/search: 分页查询模型下载任务
+  POST /ai/ollama/close: 关闭 Ollama 模型连接
+  POST /ai/ollama/model: 创建 Ollama 模型
+  POST /ai/ollama/model/del: 删除 Ollama 模型
+  POST /ai/ollama/model/load: 加载 Ollama 模型列表
+  POST /ai/ollama/model/recreate: 重建 Ollama 模型
+  POST /ai/ollama/model/search: 分页搜索 Ollama 模型
+  POST /alert: 创建告警
+  GET /alert/clams/list: 列出病毒扫描任务
+  POST /alert/config/del: 删除告警配置
+  POST /alert/config/info: 查看告警配置
+  POST /alert/config/search: 分页查询告警配置
+  POST /alert/config/status: 更新告警配置状态
+  POST /alert/config/test: 测试告警配置
+  POST /alert/config/update: 更新告警配置
+  POST /alert/cronjob/list: 列出可监控的计划任务
+  POST /alert/del: 删除告警
+  GET /alert/disks/list: 列出可监控的磁盘
+  POST /alert/logs/clean: 清理告警日志
+  POST /alert/logs/search: 分页查询告警日志
+  POST /alert/search: 分页查询告警
+  POST /alert/status: 更新告警状态
+  POST /alert/update: 更新告警
+  GET /apps/{key}: 按标识查询应用
+  GET /apps/checkupdate: 检查应用列表更新
+  GET /apps/detail/{appId}/{version}/{type}: 按应用 ID、版本和类型查询应用详情
+  GET /apps/detail/node/{appKey}/{version}: 按应用标识和版本查询节点应用详情
+  GET /apps/details/{id}: 按详情 ID 查询应用
+  GET /apps/icon/{key}: 获取应用图标
+  POST /apps/ignored/cancel: 取消忽略应用升级
+  GET /apps/ignored/detail: 列出忽略升级的应用
+  POST /apps/install: 安装应用
+  POST /apps/installed/check: 检查应用是否已安装
+  POST /apps/installed/conf: 查询应用默认配置
+  POST /apps/installed/config/update: 更新已安装应用的配置
+  POST /apps/installed/conninfo: 查询应用连接凭据
+  GET /apps/installed/delete/check/{appInstallId}: 检查卸载应用的影响
+  POST /apps/installed/ignore: 忽略应用升级
+  GET /apps/installed/info/{appInstallId}: 查看应用安装信息
+  GET /apps/installed/list: 列出已安装应用
+  POST /apps/installed/loadport: 查询应用端口
+  POST /apps/installed/op: 管理已安装应用，可启动、停止、重启或卸载
+  GET /apps/installed/params/{appInstallId}: 查看应用安装参数
+  POST /apps/installed/params/update: 修改应用参数
+  POST /apps/installed/port/change: 修改应用端口
+  POST /apps/installed/search: 分页查询已安装应用
+  POST /apps/installed/sort/update: 调整已安装应用排序
+  POST /apps/installed/sync: 同步已安装应用
+  POST /apps/installed/update/versions: 查询可升级的应用版本
+  POST /apps/search: 搜索应用商店
+  GET /apps/services/{key}: 按应用标识查询服务
+  POST /apps/sync/local: 同步本地应用列表
+  POST /apps/sync/remote: 同步远程应用列表
+  GET /apps/tags: 获取应用标签
+  POST /backups: 创建备份账户
+  POST /backups/backup: 备份系统数据
+  POST /backups/buckets: 列出存储桶
+  GET /backups/check/{name}: 检查备份账户是否被引用
+  POST /backups/conn/check: 检查备份账户连接
+  POST /backups/del: 删除备份账户
+  GET /backups/local: 查看本地备份目录
+  GET /backups/options: 列出备份账户选项
+  POST /backups/record/del: 删除备份记录
+  POST /backups/record/description/update: 更新备份记录说明
+  POST /backups/record/download: 获取备份记录的下载地址
+  POST /backups/record/search: 分页查询备份记录
+  POST /backups/record/search/bycronjob: 按计划任务查询备份记录
+  POST /backups/record/size: 查询备份大小
+  POST /backups/recover: 从备份恢复系统数据
+  POST /backups/recover/byupload: 从上传的备份恢复系统数据
+  POST /backups/refresh/token: 刷新备份账户令牌
+  POST /backups/search: 分页查询备份账户
+  POST /backups/search/files: 列出备份账户中的文件
+  POST /backups/update: 更新备份账户
+  POST /backups/upload: 上传待恢复的备份
+  POST /containers: 创建容器
+  POST /containers/clean/log: 清理容器日志
+  POST /containers/commit: 将容器提交为镜像
+  POST /containers/compose: 创建容器编排
+  POST /containers/compose/clean/log: 清理编排日志
+  POST /containers/compose/env: 读取编排环境变量
+  POST /containers/compose/operate: 管理容器编排的运行状态
+  POST /containers/compose/pin: 置顶容器编排
+  POST /containers/compose/search: 分页查询容器编排
+  POST /containers/compose/test: 测试编排配置
+  POST /containers/compose/update: 更新容器编排
+  GET /containers/daemonjson: 读取 Docker 守护进程配置
+  GET /containers/daemonjson/file: 读取 Docker 守护进程配置文件
+  POST /containers/daemonjson/update: 更新 Docker 守护进程配置
+  POST /containers/daemonjson/update/byfile: 通过文件更新 Docker 守护进程配置
+  POST /containers/docker/operate: 管理 Docker 服务运行状态
+  GET /containers/docker/status: 查询 Docker 服务状态
+  POST /containers/download/log: 下载容器日志
+  POST /containers/files/content: 读取容器文件内容
+  POST /containers/files/del: 删除容器文件
+  POST /containers/files/download: 下载容器文件
+  POST /containers/files/search: 列出容器文件
+  POST /containers/files/size: 查询容器文件大小
+  POST /containers/files/upload: 向容器上传文件
+  GET /containers/image: 查看可选镜像
+  GET /containers/image/all: 列出全部镜像
+  POST /containers/image/build: 构建镜像
+  POST /containers/image/load: 从文件导入镜像
+  POST /containers/image/pull: 拉取镜像
+  POST /containers/image/push: 推送镜像
+  POST /containers/image/remove: 删除镜像
+  POST /containers/image/save: 保存镜像到文件
+  POST /containers/image/search: 分页查询镜像
+  POST /containers/image/tag: 为镜像添加标签
+  POST /containers/info: 查看容器详情
+  POST /containers/inspect: 检查容器底层配置
+  POST /containers/ipv6option/update: 更新 Docker 的 IPv6 设置
+  POST /containers/item/stats: 统计单个容器的空间占用
+  GET /containers/limit: 查看容器资源限制
+  POST /containers/list: 列出容器
+  POST /containers/list/byimage: 按镜像列出容器
+  GET /containers/list/stats: 查看容器资源统计
+  POST /containers/logoption/update: 更新 Docker 日志设置
+  GET /containers/network: 列出容器网络
+  POST /containers/network: 创建容器网络
+  POST /containers/network/del: 删除容器网络
+  POST /containers/network/search: 分页查询容器网络
+  POST /containers/operate: 批量启动、停止、重启、暂停或移除容器
+  POST /containers/prune: 清理未使用的容器资源
+  POST /containers/rename: 重命名容器
+  GET /containers/repo: 列出镜像仓库
+  POST /containers/repo: 创建镜像仓库
+  POST /containers/repo/del: 删除镜像仓库
+  POST /containers/repo/search: 分页查询镜像仓库
+  POST /containers/repo/status: 查看镜像仓库状态
+  POST /containers/repo/update: 更新镜像仓库
+  POST /containers/search: 按名称和运行状态分页查询容器
+  GET /containers/search/log: 查询容器日志
+  GET /containers/stats/{id}: 按容器 ID 查看实时资源统计
+  GET /containers/status: 查看容器运行状态
+  GET /containers/template: 列出编排模板
+  POST /containers/template: 创建编排模板
+  POST /containers/template/batch: 批量管理编排模板
+  POST /containers/template/del: 删除编排模板
+  POST /containers/template/search: 分页查询编排模板
+  POST /containers/template/update: 更新编排模板
+  POST /containers/update: 更新容器配置
+  POST /containers/upgrade: 升级容器
+  POST /containers/users: 列出容器用户
+  GET /containers/volume: 列出数据卷
+  POST /containers/volume: 创建数据卷
+  POST /containers/volume/del: 删除数据卷
+  POST /containers/volume/search: 分页查询数据卷
+  POST /core/auth/api/keys/create: 为当前账户创建 API 密钥
+  POST /core/auth/api/keys/delete: 删除独立 API 密钥
+  POST /core/auth/api/keys/revoke: 撤销 API 密钥
+  POST /core/auth/api/keys/search: 列出当前账户的 API 密钥
+  POST /core/auth/api/keys/status: 启用或禁用 API 密钥
+  POST /core/auth/api/keys/update: 更新 API 密钥策略
+  GET /core/auth/captcha: 获取验证码
+  GET /core/auth/current: 查看当前用户信息
+  POST /core/auth/current/update: 更新当前用户信息
+  POST /core/auth/expired/reset: 重置已过期的面板密码
+  POST /core/auth/login: 登录面板
+  POST /core/auth/logout: 退出面板
+  POST /core/auth/mfa: 获取多因素认证信息
+  POST /core/auth/mfa/bind: 绑定多因素认证
+  POST /core/auth/mfa/close: 关闭多因素认证
+  POST /core/auth/mfalogin: 使用多因素认证登录
+  POST /core/auth/passkey/begin: 发起通行密钥登录
+  POST /core/auth/passkey/del: 删除通行密钥
+  POST /core/auth/passkey/finish: 完成通行密钥登录
+  GET /core/auth/passkey/list: 列出通行密钥
+  POST /core/auth/passkey/register/begin: 发起通行密钥注册
+  POST /core/auth/passkey/register/finish: 完成通行密钥注册
+  GET /core/auth/setting: 查看登录设置
+  POST /core/backups: 创建核心服务备份账户
+  GET /core/backups/client/{clientType}: 查看备份客户端基本信息
+  POST /core/backups/del: 删除核心服务备份账户
+  POST /core/backups/refresh/token: 刷新核心服务备份令牌
+  POST /core/backups/update: 更新核心服务备份账户
+  POST /core/commands: 创建快捷命令
+  POST /core/commands/del: 删除快捷命令
+  POST /core/commands/export: 导出快捷命令
+  POST /core/commands/import: 导入快捷命令
+  POST /core/commands/list: 列出快捷命令
+  POST /core/commands/search: 分页查询快捷命令
+  POST /core/commands/tree: 按树形结构列出快捷命令
+  POST /core/commands/update: 更新快捷命令
+  POST /core/commands/upload: 上传 CSV 文件预览快捷命令
+  POST /core/groups: 创建面板分组
+  POST /core/groups/del: 删除面板分组
+  POST /core/groups/search: 列出面板分组
+  POST /core/groups/update: 更新面板分组
+  GET /core/hosts/diagnostics/goroutines: 获取核心服务协程快照
+  POST /core/hosts/diagnostics/profiles: 采集核心服务性能数据
+  GET /core/hosts/diagnostics/summary: 查看核心服务诊断摘要
+  POST /core/logs/clean: 清理操作日志
+  POST /core/logs/login: 分页查询登录日志
+  POST /core/logs/operation: 分页查询操作日志
+  POST /core/script: 添加脚本
+  POST /core/script/del: 删除脚本
+  GET /core/script/run: 运行脚本
+  POST /core/script/search: 分页查询脚本
+  POST /core/script/sync: 同步远程脚本
+  POST /core/script/update: 更新脚本
+  GET /core/settings/apps/store/config: 查看应用商店配置
+  POST /core/settings/apps/store/update: 更新应用商店配置
+  POST /core/settings/bind/update: 更新面板绑定信息
+  GET /core/settings/file/download: 查看当前用户的文件下载偏好
+  POST /core/settings/file/download: 更新当前用户的文件下载偏好
+  GET /core/settings/interface: 查看面板访问地址
+  GET /core/settings/memo: 读取概览页备忘录
+  POST /core/settings/memo: 更新概览页备忘录
+  POST /core/settings/menu/default: 恢复默认菜单
+  POST /core/settings/menu/update: 更新菜单设置
+  POST /core/settings/port/update: 修改面板端口
+  POST /core/settings/proxy/update: 更新系统代理
+  POST /core/settings/search: 查看面板系统设置
+  GET /core/settings/search/available: 检查面板可用状态
+  POST /core/settings/search/base: 查看面板基本设置
+  POST /core/settings/ssl/download: 下载面板证书
+  GET /core/settings/ssl/info: 查看面板证书信息
+  POST /core/settings/ssl/reload: 重载面板证书
+  POST /core/settings/ssl/update: 更新面板加密访问设置
+  POST /core/settings/terminal/search: 查看终端设置
+  POST /core/settings/terminal/update: 更新终端设置
+  POST /core/settings/update: 更新面板系统设置
+  GET /core/settings/upgrade: 查看面板升级信息
+  POST /core/settings/upgrade: 升级面板
+  POST /core/settings/upgrade/notes: 按版本查看发布说明
+  GET /core/settings/upgrade/releases: 查看升级说明
+  POST /cronjobs: 创建计划任务
+  POST /cronjobs/del: 删除计划任务
+  POST /cronjobs/export: 导出计划任务
+  POST /cronjobs/group/update: 更新计划任务分组
+  POST /cronjobs/handle: 立即执行一次计划任务
+  POST /cronjobs/import: 导入计划任务
+  POST /cronjobs/load/info: 查看计划任务详情
+  POST /cronjobs/next: 计算计划任务下次执行时间
+  POST /cronjobs/records/clean: 清理任务执行记录
+  POST /cronjobs/records/log: 读取计划任务执行日志
+  GET /cronjobs/script/options: 列出可用脚本
+  POST /cronjobs/search: 分页查询计划任务
+  POST /cronjobs/search/records: 分页查询任务执行记录
+  POST /cronjobs/status: 更新计划任务状态
+  POST /cronjobs/stop: 停止计划任务
+  POST /cronjobs/update: 更新计划任务
+  GET /dashboard/app/launcher: 查看应用启动器
+  POST /dashboard/app/launcher/option: 列出应用启动器选项
+  POST /dashboard/app/launcher/show: 更新启动器显示设置
+  GET /dashboard/base/{ioOption}/{netOption}: 查看主机概览和磁盘、网络基本信息
+  GET /dashboard/base/os: 查看主机操作系统信息
+  GET /dashboard/current/{ioOption}/{netOption}: 查看主机实时资源使用情况
+  GET /dashboard/current/node: 查看节点实时资源使用情况
+  GET /dashboard/current/top/cpu: 列出 CPU 占用最高的进程
+  GET /dashboard/current/top/mem: 列出内存占用最高的进程
+  POST /dashboard/quick/change: 修改快捷入口
+  GET /dashboard/quick/directory: 列出快捷目录
+  POST /dashboard/quick/directory: 创建快捷目录
+  POST /dashboard/quick/directory/del: 删除快捷目录
+  POST /dashboard/quick/directory/update: 更新快捷目录
+  GET /dashboard/quick/option: 查看快捷入口选项
+  POST /dashboard/system/restart/{operation}: 按指定操作重启或关闭宿主机
+  POST /databases: 创建 MySQL 数据库
+  POST /databases/change/access: 修改 MySQL 根用户访问权限
+  POST /databases/change/password: 修改 MySQL 根用户密码
+  POST /databases/common/info: 查看数据库基本信息
+  POST /databases/common/load/file: 读取数据库配置文件
+  POST /databases/common/update/conf: 通过文件更新数据库配置
+  POST /databases/db: 添加数据库连接
+  GET /databases/db/{name}: 按名称获取数据库
+  POST /databases/db/check: 检查数据库连接
+  POST /databases/db/del: 删除数据库连接
+  POST /databases/db/del/check: 检查删除远程数据库的影响
+  GET /databases/db/item/{type}: 按类型列出数据库条目
+  GET /databases/db/list/{type}: 按类型列出数据库
+  POST /databases/db/search: 分页查询数据库连接
+  POST /databases/db/update: 更新数据库连接
+  POST /databases/del: 删除 MySQL 数据库
+  POST /databases/del/check: 检查删除 MySQL 数据库的影响
+  POST /databases/description/update: 更新 MySQL 数据库说明
+  POST /databases/format/options: 列出 MySQL 字符集和排序规则
+  POST /databases/grants: 授予 MySQL 用户权限
+  POST /databases/grants/del: 撤销 MySQL 授权
+  POST /databases/grants/search: 列出 MySQL 授权
+  POST /databases/grants/summary: 查看 MySQL 授权摘要
+  POST /databases/load: 加载远程 MySQL 数据库列表
+  POST /databases/mongodb: 创建 MongoDB 数据库
+  POST /databases/mongodb/bind: 绑定 MongoDB 用户
+  POST /databases/mongodb/del: 删除 MongoDB 数据库
+  POST /databases/mongodb/del/check: 检查删除 MongoDB 数据库的影响
+  POST /databases/mongodb/description: 更新 MongoDB 数据库说明
+  POST /databases/mongodb/load: 加载远程 MongoDB 数据库列表
+  POST /databases/mongodb/password: 修改 MongoDB 用户密码
+  POST /databases/mongodb/privileges: 查询 MongoDB 权限
+  POST /databases/mongodb/privileges/change: 修改 MongoDB 权限
+  POST /databases/mongodb/root/password: 修改 MongoDB 根用户密码
+  POST /databases/mongodb/search: 分页查询 MongoDB 数据库
+  POST /databases/pg: 创建 PostgreSQL 数据库
+  POST /databases/pg/{database}/load: 加载远程 PostgreSQL 数据库列表
+  POST /databases/pg/bind: 绑定 PostgreSQL 用户
+  POST /databases/pg/del: 删除 PostgreSQL 数据库
+  POST /databases/pg/del/check: 检查删除 PostgreSQL 数据库的影响
+  POST /databases/pg/description: 更新 PostgreSQL 数据库说明
+  POST /databases/pg/password: 修改 PostgreSQL 密码
+  POST /databases/pg/privileges: 修改 PostgreSQL 权限
+  POST /databases/pg/search: 分页查询 PostgreSQL 数据库
+  GET /databases/redis/check: 检查 Redis 命令行工具是否可用
+  POST /databases/redis/conf: 读取 Redis 配置
+  POST /databases/redis/conf/update: 更新 Redis 配置
+  POST /databases/redis/install/cli: 安装 Redis 命令行工具
+  POST /databases/redis/password: 修改 Redis 密码
+  POST /databases/redis/persistence/conf: 读取 Redis 持久化配置
+  POST /databases/redis/persistence/update: 更新 Redis 持久化配置
+  POST /databases/redis/status: 查看 Redis 状态
+  POST /databases/remote: 查看 MySQL 远程访问设置
+  POST /databases/search: 分页查询 MySQL 数据库
+  POST /databases/status: 查询 MySQL 状态
+  POST /databases/users: 创建 MySQL 用户
+  POST /databases/users/del: 删除 MySQL 用户
+  POST /databases/users/password: 修改 MySQL 用户密码
+  POST /databases/users/password/save: 在本地保存 MySQL 用户密码
+  POST /databases/users/search: 列出 MySQL 用户
+  POST /databases/users/update: 更新 MySQL 用户
+  POST /databases/variables: 查看 MySQL 系统变量
+  POST /databases/variables/update: 更新 MySQL 系统变量
+  POST /files: 创建文件或目录
+  POST /files/ai-search: 搜索文件内容，可生成 AI 摘要
+  POST /files/batch/check: 批量检查文件是否存在
+  POST /files/batch/del: 批量删除文件
+  POST /files/batch/role: 批量修改文件权限和所有者
+  POST /files/check: 检查文件是否存在
+  POST /files/chunkdownload: 分块下载文件
+  POST /files/chunkupload: 分块上传文件
+  POST /files/compress: 压缩文件
+  POST /files/compress/stop: 停止压缩任务
+  POST /files/content: 读取文件内容
+  POST /files/convert: 转换文件格式
+  POST /files/convert/log: 查询文件转换日志
+  POST /files/decompress: 解压文件
+  POST /files/decompress/stop: 停止解压任务
+  POST /files/del: 删除文件或目录
+  POST /files/depth/size: 批量统计文件大小
+  GET /files/download: 按路径下载文件
+  POST /files/favorite: 收藏文件
+  POST /files/favorite/del: 取消收藏文件
+  POST /files/favorite/search: 列出收藏的文件
+  POST /files/history/content: 读取文件历史版本
+  POST /files/history/del: 删除文件历史记录
+  POST /files/history/restore: 恢复文件历史版本
+  POST /files/history/search: 列出文件历史记录
+  POST /files/mode: 修改文件权限
+  POST /files/mount: 查看系统挂载信息
+  POST /files/move: 移动文件
+  POST /files/move/stop: 停止文件移动任务
+  POST /files/owner: 修改文件所有者
+  POST /files/preview: 预览文件内容
+  POST /files/read/{type}: 按行读取文件
+  POST /files/recycle/clear: 清空回收站
+  POST /files/recycle/reduce: 还原回收站文件
+  POST /files/recycle/search: 列出回收站文件
+  GET /files/recycle/status: 查询回收站状态
+  POST /files/remark: 设置文件备注
+  POST /files/remarks: 批量查询文件备注
+  POST /files/rename: 重命名文件
+  POST /files/save: 保存文件内容
+  POST /files/search: 按路径列出并筛选文件和目录
+  GET /files/share/check: 检查文件分享码
+  POST /files/share/create: 创建临时文件分享链接
+  POST /files/share/del: 按路径删除文件分享
+  POST /files/share/detail: 按路径查看文件分享详情
+  GET /files/share/download: 使用分享码下载文件
+  GET /files/share/info: 按分享码查看分享详情
+  GET /files/share/qrcode: 获取文件分享二维码
+  POST /files/share/resolve: 预览文件分享的目标路径
+  POST /files/share/search: 列出文件分享
+  POST /files/size: 查询文件大小
+  POST /files/tree: 读取文件目录树
+  POST /files/upload: 将 Base64 编码的文件上传到指定目录
+  POST /files/upload/search: 分页查询上传文件
+  POST /files/user/group: 列出系统用户和用户组
+  POST /files/wget: 从网址下载文件到服务器
+  GET /files/wget/process: 查询远程下载进度
+  GET /files/wget/process/keys: 列出下载进度标识
+  POST /files/wget/process/remove: 移除已完成的下载记录并保留文件
+  POST /files/wget/stop: 停止远程文件下载
+  POST /groups: 创建资源分组
+  POST /groups/del: 删除资源分组
+  POST /groups/search: 列出资源分组
+  POST /groups/update: 更新资源分组
+  GET /health/check: 检查面板健康状态
+  POST /hosts: 添加主机
+  GET /hosts/components/{name}: 检查系统组件是否存在
+  POST /hosts/del: 删除主机
+  GET /hosts/diagnostics/goroutines: 获取主机协程快照
+  POST /hosts/diagnostics/profiles: 采集主机性能数据
+  GET /hosts/diagnostics/summary: 查看主机运行诊断摘要
+  GET /hosts/disks: 查看磁盘详细信息
+  POST /hosts/disks/mount: 挂载磁盘
+  POST /hosts/disks/partition: 对磁盘分区
+  POST /hosts/disks/unmount: 卸载磁盘
+  POST /hosts/firewall/base: 查看防火墙基本信息
+  GET /hosts/firewall/docker/endpoints: 列出 Docker 已发布端口
+  POST /hosts/firewall/docker/operate: 管理 Docker 端口防护
+  POST /hosts/firewall/docker/policies/batch: 批量新增或更新 Docker 端口防护策略
+  POST /hosts/firewall/docker/policies/delete/batch: 批量删除 Docker 端口防护策略
+  GET /hosts/firewall/docker/ports: 列出 Docker 端口防护状态和策略
+  POST /hosts/firewall/family/operate: 初始化、修复或绑定防火墙地址族
+  POST /hosts/firewall/filter/operate: 应用、卸载或初始化防火墙过滤链
+  POST /hosts/firewall/forward/base: 查看端口转发基本信息
+  POST /hosts/firewall/forward/enable: 启用端口转发
+  POST /hosts/firewall/forward/operate: 管理端口转发规则
+  POST /hosts/firewall/forward/search: 分页查询转发规则
+  POST /hosts/firewall/operate: 启用、关闭或重载防火墙
+  POST /hosts/firewall/rules: 提交防火墙规则创建任务
+  GET /hosts/firewall/rules/backups: 列出防火墙规则备份
+  POST /hosts/firewall/rules/delete: 提交防火墙规则删除任务
+  POST /hosts/firewall/rules/native/detail: 查看防火墙原生对象定义
+  POST /hosts/firewall/rules/reorder: 调整防火墙规则顺序
+  POST /hosts/firewall/rules/reset: 重置防火墙规则
+  POST /hosts/firewall/rules/search: 查询统一防火墙规则
+  POST /hosts/firewall/rules/update: 更新防火墙规则
+  GET /hosts/firewall/settings: 查看防火墙设置
+  POST /hosts/firewall/settings/ipv6: 更新防火墙 IPv6 支持
+  POST /hosts/firewall/settings/operate: 管理防火墙后端
+  POST /hosts/firewall/settings/whitelist: 创建端口白名单规则
+  POST /hosts/firewall/settings/whitelist/delete: 删除端口白名单规则
+  POST /hosts/firewall/settings/whitelist/update: 更新端口白名单规则
+  POST /hosts/info: 按 ID 查看主机详情
+  POST /hosts/monitor/clean: 清理主机或显卡监控数据
+  GET /hosts/monitor/iooptions: 列出磁盘读写监控选项
+  GET /hosts/monitor/netoptions: 列出网络监控选项
+  POST /hosts/monitor/search: 查询主机监控数据
+  GET /hosts/monitor/setting: 查看监控设置
+  POST /hosts/monitor/setting/update: 更新监控设置
+  POST /hosts/search: 搜索主机
+  POST /hosts/ssh/cert: 生成主机 SSH 密钥
+  POST /hosts/ssh/cert/delete: 删除主机 SSH 密钥
+  POST /hosts/ssh/cert/search: 查询主机 SSH 密钥
+  POST /hosts/ssh/cert/sync: 同步主机 SSH 密钥
+  POST /hosts/ssh/cert/update: 更新主机 SSH 密钥
+  POST /hosts/ssh/file: 读取 SSH 配置文件
+  POST /hosts/ssh/file/update: 通过文件更新 SSH 设置
+  POST /hosts/ssh/log: 查询 SSH 登录日志
+  POST /hosts/ssh/log/clean: 清理 SSH 日志
+  POST /hosts/ssh/log/export: 导出 SSH 日志
+  POST /hosts/ssh/operate: 管理 SSH 服务
+  POST /hosts/ssh/search: 查看 SSH 设置
+  POST /hosts/ssh/update: 更新 SSH 设置
+  POST /hosts/terminal/sessions/close: 关闭指定终端会话
+  POST /hosts/terminal/sessions/closeAll: 关闭全部终端会话
+  POST /hosts/terminal/sessions/search: 列出当前用户的活动终端会话
+  POST /hosts/test/byid: 按主机 ID 测试连接
+  POST /hosts/test/byinfo: 按连接信息测试主机连接
+  POST /hosts/tool/config/get: 查看主机工具配置
+  POST /hosts/tool/config/set: 更新主机工具配置
+  POST /hosts/tool/init: 初始化主机工具配置
+  POST /hosts/tool/operate: 操作主机工具
+  POST /hosts/tool/status: 查看主机工具状态
+  GET /hosts/tool/supervisor/process: 查看 Supervisor 进程配置
+  POST /hosts/tool/supervisor/process: 创建 Supervisor 进程
+  POST /hosts/tool/supervisor/process/file: 管理 Supervisor 进程配置文件
+  POST /hosts/tool/supervisor/process/file/get: 读取 Supervisor 进程配置文件
+  POST /hosts/tree: 按树形结构列出主机
+  POST /hosts/update: 更新主机信息
+  POST /hosts/update/group: 更新主机分组
+  GET /logs/system/files: 列出系统日志文件
+  POST /logs/system/read: 读取主机日志
+  GET /logs/system/services: 列出正在运行的主机服务
+  GET /logs/system/status: 查看系统日志状态
+  GET /logs/tasks/executing/count: 统计执行中的任务
+  POST /logs/tasks/read: 按行读取任务日志
+  POST /logs/tasks/search: 分页查询任务日志
+  GET /openresty: 读取 OpenResty 配置
+  POST /openresty/build: 构建 OpenResty 服务
+  POST /openresty/file: 通过文件更新 OpenResty 配置
+  GET /openresty/https: 查看默认 HTTPS 状态
+  POST /openresty/https: 管理默认 HTTPS 设置
+  GET /openresty/modules: 列出 OpenResty 模块
+  POST /openresty/modules/update: 更新 OpenResty 模块
+  POST /openresty/scope: 读取指定范围的 OpenResty 配置
+  GET /openresty/status: 查看 OpenResty 运行状态
+  POST /openresty/update: 更新 OpenResty 配置
+  POST /process/listening: 查询监听端口的进程
+  POST /process/stop: 停止指定进程
+  GET /process/{pid}: 按进程 ID 查询详情
+  POST /runtimes: 创建运行环境
+  GET /runtimes/{id}: 查看运行环境详情
+  POST /runtimes/del: 删除运行环境
+  GET /runtimes/installed/delete/check/{id}: 检查删除运行环境的影响
+  POST /runtimes/node/modules: 列出 Node 模块
+  POST /runtimes/node/modules/operate: 管理 Node 模块
+  POST /runtimes/node/package: 列出 Node 软件包脚本
+  POST /runtimes/operate: 管理运行环境状态
+  GET /runtimes/php/{id}/extensions: 查看 PHP 运行环境扩展
+  POST /runtimes/php/config: 更新 PHP 运行环境配置
+  GET /runtimes/php/config/{id}: 读取 PHP 运行环境配置
+  GET /runtimes/php/container/{id}: 查看 PHP 容器配置
+  POST /runtimes/php/container/update: 更新 PHP 容器配置
+  POST /runtimes/php/extensions: 创建 PHP 扩展
+  POST /runtimes/php/extensions/del: 删除 PHP 扩展
+  POST /runtimes/php/extensions/install: 安装 PHP 扩展
+  POST /runtimes/php/extensions/search: 分页查询 PHP 扩展
+  POST /runtimes/php/extensions/uninstall: 卸载 PHP 扩展
+  POST /runtimes/php/extensions/update: 更新 PHP 扩展
+  POST /runtimes/php/file: 读取 PHP 配置文件
+  POST /runtimes/php/fpm/config: 更新 PHP-FPM 配置
+  GET /runtimes/php/fpm/config/{id}: 查看 PHP-FPM 配置
+  GET /runtimes/php/fpm/status/{id}: 查看 PHP-FPM 状态
+  POST /runtimes/php/update: 更新 PHP 配置文件
+  POST /runtimes/remark: 更新运行环境备注
+  POST /runtimes/search: 列出运行环境
+  POST /runtimes/supervisor/process: 管理运行环境的守护进程
+  GET /runtimes/supervisor/process/{id}: 查询运行环境的守护进程
+  POST /runtimes/supervisor/process/file: 管理守护进程配置文件
+  POST /runtimes/sync: 同步运行环境状态
+  POST /runtimes/update: 更新运行环境
+  GET /settings/basedir: 查看本地备份目录
+  POST /settings/description/save: 保存通用说明
+  POST /settings/file-history/search: 查看文件历史设置
+  POST /settings/file-history/update: 更新文件历史设置
+  POST /settings/files/ai/search: 查看文件管理 AI 设置
+  POST /settings/files/ai/update: 更新文件管理 AI 设置
+  POST /settings/search: 查看节点系统设置
+  GET /settings/search/available: 检查节点可用状态
+  POST /settings/snapshot: 创建系统快照
+  POST /settings/snapshot/del: 删除系统快照
+  POST /settings/snapshot/description/update: 更新系统快照说明
+  POST /settings/snapshot/import: 导入系统快照
+  GET /settings/snapshot/load: 加载系统快照数据
+  POST /settings/snapshot/recover: 从快照恢复系统
+  POST /settings/snapshot/recreate: 重建系统快照
+  POST /settings/snapshot/rollback: 回滚系统快照
+  POST /settings/snapshot/search: 分页查询系统快照
+  POST /settings/ssh: 保存本地 SSH 连接信息
+  POST /settings/ssh/check: 检查本地 SSH 连接
+  POST /settings/ssh/check/info: 核对本地 SSH 连接信息
+  GET /settings/ssh/conn: 读取本地 SSH 连接
+  POST /settings/ssh/default: 更新默认本地连接
+  POST /settings/terminal/ai/search: 查看终端 AI 设置
+  POST /settings/terminal/ai/update: 更新终端 AI 设置
+  POST /settings/update: 更新节点系统设置
+  GET /settings/website/dir: 查看网站根目录
+  POST /toolbox/clam: 创建病毒扫描任务
+  POST /toolbox/clam/base: 查看病毒扫描基本信息
+  POST /toolbox/clam/del: 删除病毒扫描任务
+  POST /toolbox/clam/file/search: 读取病毒扫描配置文件
+  POST /toolbox/clam/file/update: 更新病毒扫描配置文件
+  POST /toolbox/clam/handle: 执行病毒扫描
+  POST /toolbox/clam/operate: 管理病毒扫描服务
+  POST /toolbox/clam/record/clean: 清理病毒扫描记录
+  POST /toolbox/clam/record/search: 分页查询病毒扫描记录
+  POST /toolbox/clam/search: 分页查询病毒扫描任务
+  POST /toolbox/clam/status/update: 更新病毒扫描任务状态
+  POST /toolbox/clam/update: 更新病毒扫描任务
+  POST /toolbox/clean: 清理系统文件
+  POST /toolbox/device/base: 查看设备基本信息
+  POST /toolbox/device/check/dns: 检查 DNS 配置
+  POST /toolbox/device/conf: 读取设备配置
+  POST /toolbox/device/update/byconf: 通过文件更新设备配置
+  POST /toolbox/device/update/conf: 更新设备配置
+  POST /toolbox/device/update/host: 修改主机名解析记录
+  POST /toolbox/device/update/passwd: 修改系统用户密码
+  POST /toolbox/device/update/swap: 更新交换空间设置
+  GET /toolbox/device/users: 列出系统用户
+  GET /toolbox/device/zone/options: 列出可用时区
+  GET /toolbox/fail2ban/base: 查看 Fail2ban 基本信息
+  GET /toolbox/fail2ban/load/conf: 读取 Fail2ban 配置
+  POST /toolbox/fail2ban/operate: 管理 Fail2ban 服务
+  POST /toolbox/fail2ban/operate/sshd: 管理 SSH 防暴力破解策略
+  POST /toolbox/fail2ban/search: 分页查询封禁 IP
+  POST /toolbox/fail2ban/update: 更新 Fail2ban 配置
+  POST /toolbox/fail2ban/update/byconf: 通过文件更新 Fail2ban 配置
+  POST /toolbox/ftp: 创建 FTP 用户
+  GET /toolbox/ftp/base: 查看 FTP 基本信息
+  POST /toolbox/ftp/del: 删除 FTP 用户
+  POST /toolbox/ftp/log/search: 查询 FTP 操作日志
+  POST /toolbox/ftp/operate: 管理 FTP 服务
+  POST /toolbox/ftp/search: 分页查询 FTP 用户
+  POST /toolbox/ftp/sync: 同步 FTP 用户
+  POST /toolbox/ftp/update: 更新 FTP 用户
+  POST /toolbox/scan: 扫描可清理的系统文件
+  POST /vms: 创建虚拟机
+  POST /vms/console: 读取虚拟机控制台信息
+  POST /vms/del: 删除虚拟机
+  POST /vms/disks/resize: 扩容虚拟机磁盘
+  GET /vms/environment: 检查虚拟化环境
+  POST /vms/environment/enable: 启用虚拟化环境
+  POST /vms/health/check: 检查虚拟机健康状态
+  POST /vms/info: 查看虚拟机详情
+  POST /vms/iso: 创建虚拟机 ISO 镜像记录
+  POST /vms/iso/del: 删除虚拟机 ISO 镜像
+  POST /vms/iso/import/start: 开始导入 ISO 镜像
+  POST /vms/iso/import/update: 更新 ISO 导入状态
+  POST /vms/iso/list: 列出 ISO 镜像
+  POST /vms/iso/search: 分页查询 ISO 镜像
+  POST /vms/iso/update: 更新 ISO 镜像记录
+  POST /vms/networks: 创建虚拟机网络
+  GET /vms/networks/bridges: 列出可用主机网桥
+  POST /vms/networks/del: 删除虚拟机网络
+  GET /vms/networks/interfaces: 列出主机网络接口
+  POST /vms/networks/list: 列出虚拟机网络
+  POST /vms/networks/update: 更新虚拟机网络
+  POST /vms/operate: 管理虚拟机运行状态
+  POST /vms/orphans/clean: 清理虚拟机孤立数据
+  POST /vms/orphans/scan: 扫描虚拟机孤立数据
+  POST /vms/rename: 重命名虚拟机
+  POST /vms/search: 分页查询虚拟机
+  POST /vms/snapshots: 创建虚拟机快照
+  POST /vms/snapshots/del: 删除虚拟机快照
+  POST /vms/snapshots/list: 列出虚拟机快照
+  POST /vms/snapshots/recover: 恢复虚拟机快照
+  POST /vms/stats: 查看虚拟机资源统计
+  POST /vms/storages: 创建虚拟机存储池
+  POST /vms/storages/del: 删除虚拟机存储池
+  POST /vms/storages/list: 列出虚拟机存储池
+  POST /vms/storages/update: 更新虚拟机存储池
+  POST /vms/sync: 同步虚拟机
+  POST /vms/templates: 创建虚拟机模板
+  POST /vms/templates/del: 删除虚拟机模板
+  POST /vms/templates/list: 列出虚拟机模板
+  POST /vms/update: 更新虚拟机
+  POST /websites: 创建网站
+  GET /websites/{id}: 按 ID 查看网站
+  GET /websites/{id}/config/{type}: 按网站 ID 和类型查询 Nginx 配置
+  GET /websites/{id}/https: 查看网站 HTTPS 配置
+  POST /websites/{id}/https: 更新网站 HTTPS 配置
+  POST /websites/acme: 创建 ACME 账户
+  POST /websites/acme/del: 删除 ACME 账户
+  POST /websites/acme/search: 分页查询 ACME 账户
+  POST /websites/acme/update: 更新 ACME 账户
+  POST /websites/auths: 查看网站基本认证配置
+  POST /websites/auths/path: 查看路径认证配置
+  POST /websites/auths/path/update: 更新路径认证配置
+  POST /websites/auths/update: 更新网站基本认证配置
+  POST /websites/batch/group: 批量设置网站分组
+  POST /websites/batch/operate: 批量管理网站运行状态
+  POST /websites/batch/ssl: 批量配置网站 HTTPS
+  POST /websites/ca: 创建网站证书颁发机构
+  POST /websites/ca/del: 删除网站证书颁发机构
+  POST /websites/ca/download: 下载 CA 文件
+  POST /websites/ca/import: 从 PEM 或服务器文件导入 CA 证书
+  POST /websites/ca/obtain: 使用 CA 签发证书
+  POST /websites/ca/renew: 使用 CA 续签证书
+  POST /websites/ca/search: 分页查询网站证书颁发机构
+  POST /websites/ca/upload: 上传 CA 证书压缩包
+  GET /websites/ca/{id}: 查看网站证书颁发机构
+  POST /websites/check: 执行网站创建前检查
+  POST /websites/config: 读取 Nginx 配置
+  POST /websites/config/update: 更新 Nginx 配置
+  POST /websites/cors/update: 更新跨域资源共享配置
+  GET /websites/cors/{id}: 查看跨域资源共享配置
+  POST /websites/crosssite: 管理跨站访问
+  GET /websites/databases: 列出网站数据库
+  POST /websites/databases: 更换网站数据库
+  GET /websites/default/html/{type}: 查看默认网页内容
+  POST /websites/default/html/update: 更新默认网页内容
+  POST /websites/default/server: 更换默认站点
+  POST /websites/del: 删除网站及指定的关联资源
+  POST /websites/dir: 查看网站目录
+  POST /websites/dir/permission: 修改网站目录权限
+  POST /websites/dir/update: 更新网站目录
+  POST /websites/dns: 创建 DNS 账户
+  POST /websites/dns/del: 删除 DNS 账户
+  POST /websites/dns/search: 分页查询 DNS 账户
+  POST /websites/dns/update: 更新 DNS 账户
+  POST /websites/domains: 添加网站域名
+  GET /websites/domains/{websiteId}: 按网站 ID 查询域名
+  POST /websites/domains/del: 删除网站域名
+  POST /websites/domains/update: 更新网站域名
+  POST /websites/exec/composer: 执行 Composer 命令
+  POST /websites/group/change: 修改网站分组
+  POST /websites/lbs/create: 创建网站上游服务
+  POST /websites/lbs/del: 删除网站上游服务
+  POST /websites/lbs/file: 更新上游服务配置文件
+  POST /websites/lbs/update: 更新网站上游服务
+  POST /websites/leech: 查看防盗链配置
+  POST /websites/leech/update: 更新防盗链配置
+  GET /websites/list: 列出网站
+  POST /websites/log/operate: 管理网站日志
+  POST /websites/log/search: 查询网站日志
+  POST /websites/nginx/update: 更新网站 Nginx 配置
+  POST /websites/operate: 启动或停止网站
+  POST /websites/options: 列出网站名称
+  POST /websites/php/version: 切换 PHP 版本
+  POST /websites/proxies: 查看反向代理配置
+  POST /websites/proxies/delete: 删除反向代理
+  POST /websites/proxies/file: 更新反向代理配置文件
+  POST /websites/proxies/status: 更改反向代理状态
+  POST /websites/proxies/update: 更新反向代理配置
+  POST /websites/proxy/clear: 清理网站代理缓存
+  POST /websites/proxy/config: 更新网站代理缓存配置
+  GET /websites/proxy/config/{id}: 查看网站代理缓存配置
+  POST /websites/realip/config: 设置客户端真实 IP 获取方式
+  GET /websites/realip/config/{id}: 查看真实 IP 配置
+  POST /websites/redirect: 查看重定向配置
+  POST /websites/redirect/file: 更新重定向配置文件
+  POST /websites/redirect/update: 更新重定向配置
+  GET /websites/resource/{id}: 查看网站资源
+  POST /websites/rewrite: 查看伪静态配置
+  GET /websites/rewrite/custom: 列出自定义伪静态规则
+  POST /websites/rewrite/custom: 管理自定义伪静态规则
+  POST /websites/rewrite/update: 更新伪静态配置
+  POST /websites/search: 分页搜索网站
+  POST /websites/ssl: 创建 SSL 证书
+  GET /websites/ssl/{id}: 按 ID 查询 SSL 证书
+  POST /websites/ssl/del: 删除 SSL 证书
+  POST /websites/ssl/download: 下载 SSL 证书文件
+  POST /websites/ssl/import: 导入主节点 SSL 证书
+  POST /websites/ssl/list: 列出 SSL 证书
+  POST /websites/ssl/obtain: 申请 SSL 证书
+  POST /websites/ssl/push: 向节点推送 SSL 证书
+  POST /websites/ssl/resolve: 解析 SSL 证书
+  POST /websites/ssl/search: 分页查询 SSL 证书
+  POST /websites/ssl/update: 更新 SSL 证书
+  POST /websites/ssl/upload: 上传 SSL 证书内容
+  POST /websites/ssl/upload/file: 上传 SSL 证书和私钥文件
+  GET /websites/ssl/website/{websiteId}: 按网站 ID 查询 SSL 证书
+  POST /websites/stream/update: 更新网站流转发配置
+  POST /websites/templates: 创建网站模板
+  POST /websites/templates/del: 删除网站模板
+  POST /websites/templates/get: 获取网站模板
+  POST /websites/templates/outputs: 创建网站模板输出
+  POST /websites/templates/outputs/del: 删除网站模板输出
+  POST /websites/templates/outputs/get: 获取网站模板输出
+  POST /websites/templates/outputs/search: 分页查询网站模板输出
+  POST /websites/templates/preview: 预览网站模板
+  POST /websites/templates/search: 分页查询网站模板
+  POST /websites/templates/update: 更新网站模板
+  POST /websites/templates/upload: 上传网站模板压缩包
+  POST /websites/update: 更新网站
+  GET /websites/{id}/lbs: 列出网站上游服务
+  POST /hosts/network/address: 添加网络接口地址
+  POST /hosts/network/address/del: 删除网络接口地址
+  GET /hosts/network: 查看主机网络概览
+  POST /hosts/network/routes: 添加路由
+  POST /hosts/network/routes/check: 检查路由可达性
+  POST /hosts/network/routes/check/batch: 批量检查路由可达性
+  POST /hosts/network/routes/del: 删除路由
+
+fields:
+  name: 名称
+  id: 资源ID
+  type: 类型
+  taskID: 任务ID
+  pageSize: 每页记录数
+  page: 页码
+  description: 说明
+  path: 路径
+  agentId: 智能体ID
+  database: 数据库名称
+  info: 查询关键词
+  status: 状态
+  key: 键名
+  password: 密码
+  content: 内容
+  operate: 操作类型
+  websiteID: 网站ID
+  value: 参数值
+  protocol: 协议
+  scope: 作用范围
+  provider: 服务提供商
+  ids: 资源ID列表
+  username: 用户名
+  port: 端口
+  family: 地址族
+  user: 用户
+  interface: 网络接口
+  remark: 备注
+  accountId: 账户ID
+  file: 文件
+  from: 来源
+  operation: 操作类型
+  source: 数据来源
+  secret: 密钥
+  order: 排序方向
+  orderBy: 排序字段
+  gateway: 网关
+  table: 表名
+  mode: 模式
+  containerName: 容器名称
+  forceDelete: 是否强制删除
+  enabled: 是否启用
+  excludeAppStore: 是否排除应用商店容器
+  command: 命令
+  timeout: 超时时间
+  groupID: 分组ID
+  version: 版本
+  websiteId: 网站ID
+  revision: 修订版本
+  params: 参数集合
+  dir: 目录
+  privateKey: 私钥
+  weight: 权重
+  domain: 域名
+  sslID: 证书ID
+  endTime: 结束时间
+  startTime: 开始时间
+  force: 是否强制执行
+  authMode: 认证方式
+  hostIP: 主机IP
+  host: 主机
+  nodes: 节点列表
+  pushNode: 推送目标节点
+  detailName: 详情名称
+  ssl: 加密连接设置
+  chain: 规则链
+  direction: 方向
+  zone: 区域
+  autoStart: 是否自动启动
+  keyType: 密钥类型
+  recordId: 记录ID
+  model: 模型
+  pullImage: 是否拉取镜像
+  restartPolicy: 重启策略
+  allowFrom: 允许的来源
+  isDefault: 是否为默认项
+  dmPolicy: 私聊策略
+  groupPolicy: 群聊策略
+  volumes: 数据卷列表
+  target: 目标
+  accessKey: 访问密钥
+  credential: 凭据
+  vars: 变量列表
+  hostname: 主机名
+  containerID: 容器ID
+  paths: 路径列表
+  names: 名称列表
+  code: 代码或验证码
+  isDir: 是否为目录
+  ID: 资源ID
+  domains: 域名列表
+  apiKey: 接口密钥
+  apiType: 接口类型
+  dockerCompose: 容器编排配置
+  createdAt: 创建时间
+  repoID: 仓库ID
+  deleteBackup: 是否删除备份
+  backupPath: 备份路径
+  bucket: 存储桶
+  isPublic: 是否公开
+  rememberAuth: 是否记住凭据
+  downloadAccountID: 下载账户ID
+  hostPort: 主机端口
+  forcePull: 是否强制拉取
+  script: 脚本
+  dbType: 数据库类型
+  spec: 调度表达式
+  rule: 规则
+  priority: 优先级
+  enable: 是否启用
+  size: 大小
+  algorithm: 算法
+  applied: 是否已应用
+  destination: 目的地
+  editable: 是否可编辑
+  managed: 是否由面板管理
+  metric: 路由度量值
+  nextHops: 下一跳列表
+  readOnly: 是否只读
+  reason: 原因
+  advanced: 高级设置
+  agentType: 智能体类型
+  allowPort: 允许的端口
+  cpuQuota: 处理器配额
+  editCompose: 是否编辑编排配置
+  memoryLimit: 内存限制
+  memoryUnit: 内存单位
+  specifyIP: 指定的IP地址
+  appInstallId: 应用安装ID
+  bots: 机器人列表
+  groupAllowFrom: 允许的群聊来源
+  requireMention: 是否必须提及机器人
+  streaming: 是否流式输出
+  title: 标题
+  appInstallID: 应用安装ID
+  environments: 环境变量列表
+  downloadType: 下载类型
+  args: 启动参数
+  env: 环境变量
+  exposedPorts: 暴露端口
+  containerPort: 容器端口
+  extraHosts: 附加主机映射
+  ip: IP地址
+  image: 镜像
+  network: 网络
+  sourceDir: 源目录
+  alertCount: 告警次数
+  alertMethod: 告警方式
+  alertTitle: 告警标题
+  url: 网址
+  address: 地址
+  group: 分组
+  passPhrase: 密钥口令
+  sources: 来源列表
+  privateKeyPath: 私钥路径
+  autoRenew: 是否自动续签
+  execShell: 执行脚本
+  pushDir: 推送目录
+  shell: 命令解释器
+  primaryDomain: 主域名
+  updatedAt: 更新时间
+  accountType: 账户类型
+  baseURL: 服务基础地址
+  models: 模型列表
+  verifyModel: 验证模型
+  backup: 备份设置
+  groupSessionScope: 群聊会话范围
+  proxy: 代理设置
+  ipList: IP地址列表
+  sync: 是否同步
+  withFile: 是否包含文件
+  webUI: 网页界面
+  appID: 应用ID
+  all: 是否选择全部
+  tags: 标签列表
+  cronjobID: 计划任务ID
+  filePath: 文件路径
+  labels: 标签集合
+  memory: 内存
+  ipv6: IPv6设置
+  dbName: 数据库名称
+  alias: 别名
+  sub: 子项
+  isDetail: 是否显示详情
+  useProxy: 是否使用代理
+  label: 标签
+  backupFile: 备份文件
+  subsystem: 子系统
+  nativeKind: 原生对象类型
+  orderIndex: 排序序号
+  instanceKey: 实例标识
+  templateID: 模板ID
+  servers: 服务器列表
+  failTimeout: 失败超时时间
+  failTimeoutUnit: 失败超时单位
+  flag: 标志
+  maxConns: 最大连接数
+  maxFails: 最大失败次数
+  server: 服务器
+  certificate: 证书内容
+  certificatePath: 证书路径
+  acmeAccountId: ACME账户ID
+  confirmation: 确认信息
+  rememberApiKey: 是否记住接口密钥
+  validateAvailability: 是否验证可用性
+  allowedOrigins: 允许的来源
+  dashboardPassword: 控制台密码
+  dashboardUsername: 控制台用户名
+  token: 令牌
+  channel: 渠道
+  baseUrl: 服务基础地址
+  appId: 应用ID
+  keyword: 搜索关键词
+  limit: 数量上限
+  legacy: 是否使用旧版
+  query: 查询条件
+  count: 数量
+  method: 请求方法
+  appDetailId: 应用详情ID
+  gpuConfig: 显卡配置
+  hostMode: 是否使用主机网络
+  favorite: 是否收藏
+  items: 项目列表
+  sortOrder: 排序顺序
+  ipv4: IPv4设置
+  tail: 末尾行数
+  newName: 新名称
+  apiKeyValidityTime: 接口密钥有效期
+  apiTrustedProxies: 可信代理列表
+  ipWhiteList: IP白名单
+  logType: 日志类型
+  proxyType: 代理类型
+  withDockerRestart: 是否重启Docker
+  alertTriggerMode: 告警触发方式
+  exclusionRules: 排除规则
+  executor: 执行器
+  ignoreErr: 是否忽略错误
+  retainCopies: 保留份数
+  retryTimes: 重试次数
+  scopes: 权限范围
+  scriptMode: 脚本模式
+  snapshotRule: 快照规则
+  withImage: 是否包含镜像
+  sourceAccountIDs: 来源账户ID列表
+  specCustom: 自定义调度表达式
+  permission: 权限
+  clientCert: 客户端证书
+  clientKey: 客户端私钥
+  initialDB: 初始数据库
+  rootCert: 根证书
+  skipVerify: 是否跳过验证
+  variables: 变量列表
+  containSub: 是否包含子项
+  extensions: 扩展列表
+  addr: 地址
+  mountPoint: 挂载点
+  action: 动作
+  connectionStates: 连接状态列表
+  destinationAddress: 目标地址
+  destinationPort: 目标端口
+  orderBucket: 排序分组
+  sourceAddress: 源地址
+  sourcePort: 源端口
+  uuid: 唯一标识
+  codeDir: 代码目录
+  children: 子项列表
+  isCheck: 是否检查
+  isDisable: 是否禁用
+  isLocal: 是否本地
+  relationItemID: 关联项ID
+  isNew: 是否新增
+  snapshotName: 快照名称
+  IPV6: IPv6设置
+  runtimeID: 运行环境ID
+  siteDir: 网站目录
+  streamPorts: 流转发端口
+  httpConfig: HTTP配置
+  websiteSSLId: 网站证书ID
+  disableCNAME: 是否禁用别名记录
+  dnsAccountId: DNS账户ID
+  nameserver1: 首选域名服务器
+  nameserver2: 备用域名服务器
+  skipDNS: 是否跳过域名解析
+  expireDate: 到期日期
+  excludeCodingPlanProviders: 是否排除编程套餐提供商
+  appVersion: 应用版本
+  bridgePort: 网桥端口
+  webUIPort: 网页界面端口
+  workspace: 工作目录
+  files: 文件列表
+  masterAccountId: 主账户ID
+  clientSecret: 客户端密钥
+  defaultAccount: 默认账户
+  gatewayArgs: 网关参数
+  gatewayImage: 网关镜像
+  outputTransport: 输出传输方式
+  protocolVersion: 协议版本
+  ssePath: 事件流路径
+  streamableHttpPath: 流式HTTP路径
+  sort: 排序
+  advancedParams: 高级参数
+  cycle: 周期
+  project: 项目
+  sendCount: 发送次数
+  config: 配置
+  displayName: 显示名称
+  appKey: 应用标识
+  modelAccountBaseURL: 模型账户基础地址
+  modelAccountBaseURLType: 模型账户地址类型
+  syncModelAccount: 是否同步模型账户
+  installID: 安装ID
+  appDetailID: 应用详情ID
+  deleteDB: 是否删除数据库
+  deleteImage: 是否删除镜像
+  installId: 安装ID
+  resource: 资源
+  fileName: 文件名
+  backupRecordID: 备份记录ID
+  dropAllCollections: 是否删除所有集合
+  autoRemove: 是否自动移除
+  cmd: 启动命令
+  cpuShares: 处理器权重
+  dns: 域名解析服务器
+  domainName: 域名
+  entrypoint: 容器入口命令
+  nanoCPUs: 处理器配额（十亿分之一核）
+  networks: 网络列表
+  aliases: 别名列表
+  driverOpts: 驱动选项
+  gwPriority: 网关优先级
+  linkLocalIPs: 链路本地地址
+  links: 连接列表
+  macAddr: 网卡物理地址
+  openStdin: 是否打开标准输入
+  privileged: 是否启用特权模式
+  publishAllPorts: 是否发布全部端口
+  tty: 是否分配伪终端
+  containerDir: 容器目录
+  shared: 共享设置
+  workingDir: 工作目录
+  dirName: 目录名称
+  template: 模板
+  detailPath: 详情路径
+  isPinned: 是否置顶
+  container: 容器
+  since: 起始时间
+  timestamp: 时间戳
+  tagName: 标签名称
+  logMaxFile: 日志文件数上限
+  logMaxSize: 日志大小上限
+  driver: 驱动
+  options: 选项
+  allowAppBinding: 是否允许绑定应用
+  expiresAt: 到期时间
+  oldPassword: 原密码
+  interval: 间隔
+  groupBelong: 所属分组
+  duration: 持续时间
+  groups: 分组列表
+  isInteractive: 是否交互执行
+  cols: 列数
+  rows: 行数
+  operateNode: 操作节点
+  useServerFilename: 是否使用服务器文件名
+  scriptID: 脚本ID
+  ignoreAppIDs: 忽略的应用ID列表
+  website: 网站
+  cleanData: 是否清理数据
+  cleanRemoteData: 是否清理远程数据
+  websites: 网站列表
+  ioOption: 磁盘读写监控选项
+  netOption: 网络监控选项
+  format: 格式
+  db: 数据库
+  dbs: 数据库列表
+  superUser: 超级用户
+  param: 参数
+  isLink: 是否为链接
+  isSymlink: 是否为符号链接
+  linkPath: 链接路径
+  dst: 目标路径
+  latest: 是否使用最新版
+  resourceID: 资源ID
+  taskOperate: 任务操作
+  taskType: 任务类型
+  expand: 展开设置
+  search: 搜索条件
+  showHidden: 是否显示隐藏文件
+  sortBy: 排序字段
+  rememberPassword: 是否记住密码
+  autoMount: 是否自动挂载
+  device: 设备
+  filesystem: 文件系统
+  import: 导入设置
+  backend: 后端
+  parseStatus: 解析状态
+  raw: 原始内容
+  encryptionMode: 加密模式
+  publicKey: 公钥
+  Status: 状态
+  session: 会话标识
+  terminalPersistent: 是否保持终端会话
+  autoRestart: 是否自动重启
+  environment: 环境变量
+  numprocs: 进程数
+  mirror: 镜像源
+  clean: 清理设置
+  install: 安装设置
+  aiAccountId: AI账户ID
+  aiStatus: AI功能状态
+  reDownload: 是否重新下载
+  infectedDir: 感染文件目录
+  infectedStrategy: 感染文件处理策略
+  bootOrder: 启动顺序
+  cpu: 处理器配置
+  isoPaths: 光盘镜像路径列表
+  storagePool: 存储池
+  tempFileID: 临时文件ID
+  tempFileType: 临时文件类型
+  parentWebsiteID: 父网站ID
+  udp: UDP设置
+  webSiteGroupID: 网站分组ID
+  SSLProtocol: 加密协议版本
+  hsts: 严格传输安全设置
+  hstsIncludeSubDomains: 是否包含子域名
+  http3: HTTP3设置
+  httpsPorts: 加密访问端口
+  importType: 导入类型
+  caDirURL: 证书服务目录地址
+  eabHmacKey: 外部账户绑定密钥
+  eabKid: 外部账户密钥标识
+  email: 电子邮箱
+  useEAB: 是否绑定外部账户
+  organization: 组织名称
+  renew: 是否续签
+  time: 时间
+  unit: 单位
+  allowCredentials: 是否允许携带凭据
+  allowHeaders: 允许的请求头
+  allowMethods: 允许的请求方法
+  allowOrigins: 允许的来源
+  cors: 跨域设置
+  preflight: 预检请求设置
+  authorization: 授权信息
+  cache: 缓存设置
+  cacheTime: 缓存时间
+  open: 是否开启
+  apply: 是否应用
+  otherDomains: 其他域名
+  acmeAccountID: ACME账户ID
+  variableValues: 变量值
+  previousAddress: 原地址
+  previous: 原配置
+  providers: 提供商列表
+  textOnly: 是否仅使用文本
+  syncAgents: 是否同步智能体
+  accessHost: 访问主机
+  bindings: 绑定列表
+  restart: 是否重启
+  accountModels: 账户模型列表
+  accountSnapshot: 账户快照
+  providerName: 提供商名称
+  verified: 是否已验证
+  verifiedAt: 验证时间
+  verifyError: 验证错误
+  fallbackAccessHost: 备用访问主机
+  packagePath: 软件包路径
+  skillName: 技能名称
+  targetVersion: 目标版本
+  ackText: 确认文本
+  asyncMode: 是否异步执行
+  clientId: 客户端标识
+  separateSessionByConversation: 是否按对话隔离会话
+  sharedMemoryAcrossConversations: 是否跨对话共享记忆
+  appSecret: 应用密钥
+  connectionMode: 连接方式
+  replyMode: 回复方式
+  threadSession: 话题会话
+  pairingCode: 配对码
+  systemPrompt: 系统提示词
+  botToken: 机器人令牌
+  botId: 机器人ID
+  fallbacks: 备用模型
+  metadata: 元数据
+  contextWindow: 上下文窗口大小
+  inputMode: 输入模式
+  maxTokens: 最大令牌数
+  browserEnabled: 是否启用浏览器
+  npmRegistry: 软件包仓库
+  userTimezone: 用户时区
+  checkLatest: 是否检查最新版本
+  package: 软件包
+  pluginId: 插件ID
+  slug: 英文标识
+  aggregation: 聚合方式
+  deviceID: 设备ID
+  productName: 产品名称
+  featuredModelsSync: 精选模型同步设置
+  hfEndpoint: HuggingFace服务地址
+  hfToken: HuggingFace令牌
+  modelDir: 模型目录
+  modelScopeEndpoint: ModelScope服务地址
+  modelScopeToken: ModelScope令牌
+  includeLocal: 是否包含本地模型
+  excludeTypes: 排除的类型
+  encryption: 加密设置
+  recipient: 接收者
+  sender: 发送者
+  userName: 用户名
+  services: 服务列表
+  backupId: 备份ID
+  detailId: 详情ID
+  feishuTransition: 飞书迁移设置
+  confirmed: 是否确认
+  view: 视图
+  checkUpdate: 是否检查更新
+  unused: 是否未使用
+  update: 更新设置
+  loadCompose: 是否加载编排
+  updateVersion: 目标更新版本
+  recommend: 推荐设置
+  showCurrentArch: 是否仅显示当前架构
+  isImmediate: 是否立即执行
+  stopBefore: 是否先停止
+  fileDir: 文件目录
+  targetDir: 目标目录
+  author: 作者
+  comment: 注释
+  newImageName: 新镜像名称
+  pause: 是否暂停
+  containerType: 容器类型
+  dockerfile: 镜像构建文件
+  imageName: 镜像名称
+  sourceID: 来源ID
+  detail: 详情
+  auxAddress: 辅助地址
+  auxAddressV6: IPv6辅助地址
+  gatewayV6: IPv6网关
+  ipRange: IP地址范围
+  ipRangeV6: IPv6地址范围
+  subnet: 子网
+  subnetV6: IPv6子网
+  pruneType: 清理类型
+  withTagAll: 是否包含所有标签
+  auth: 认证信息
+  downloadUrl: 下载地址
+  filters: 筛选条件
+  state: 运行状态
+  follow: 是否持续跟踪
+  containersOnly: 是否仅包含容器
+  templates: 模板列表
+  requestID: 请求ID
+  excludeRevoked: 是否排除已撤销的密钥
+  apiInterfaceStatus: 接口状态
+  newPassword: 新密码
+  authSource: 认证来源
+  captcha: 验证码
+  captchaID: 验证码ID
+  language: 语言
+  sessionId: 会话ID
+  clientType: 客户端类型
+  node: 节点
+  script_id: 脚本ID
+  bindAddress: 绑定地址
+  serverPort: 服务端口
+  proxyDocker: 是否代理Docker
+  proxyPasswd: 代理密码
+  proxyPasswdKeep: 是否保留代理密码
+  proxyPort: 代理端口
+  proxyUrl: 代理地址
+  proxyUser: 代理用户名
+  cert: 证书
+  sslType: 证书类型
+  backgroundColor: 背景色
+  cursorBlink: 光标是否闪烁
+  cursorStyle: 光标样式
+  fontFamily: 字体
+  fontSize: 字号
+  foregroundColor: 前景色
+  letterSpacing: 字符间距
+  lineHeight: 行高
+  scrollSensitivity: 滚动灵敏度
+  scrollback: 回滚行数
+  showTerminalButton: 是否显示终端按钮
+  cronjobs: 计划任务列表
+  apps: 应用列表
+  downloadAccount: 下载账户
+  scriptName: 脚本名称
+  ignoreApps: 忽略的应用
+  sourceAccounts: 来源账户列表
+  isDelete: 是否删除
+  groupIDs: 分组ID列表
+  filter: 过滤条件
+  quicks: 快捷入口列表
+  isShow: 是否显示
+  collation: 排序规则
+  maxclients: 最大客户端数
+  maxmemory: 最大内存
+  appendfsync: 日志刷盘策略
+  appendonly: 是否启用追加日志
+  save: 保存策略
+  newHost: 新主机
+  contentHitsPromptMaxBytes: 命中内容提示词字节上限
+  llmMaxOutputTokens: 模型输出令牌上限
+  matchCase: 是否区分大小写
+  maxFileBytes: 文件字节上限
+  maxHitsPerFile: 单文件命中上限
+  maxItems: 条目上限
+  maxScanFiles: 扫描文件数上限
+  maxSize: 最大大小
+  maxTotalHits: 总命中上限
+  minSize: 最小大小
+  modifiedAfter: 修改时间下限
+  modifiedBefore: 修改时间上限
+  responseLanguage: 回复语言
+  useRegex: 是否使用正则表达式
+  wholeWord: 是否全词匹配
+  withInit: 是否初始化
+  compress: 压缩设置
+  replace: 是否替换
+  extension: 扩展名
+  inputFile: 输入文件
+  outputFormat: 输出格式
+  overwrite: 是否覆盖已有文件
+  cover: 是否覆盖
+  coverPaths: 覆盖路径列表
+  newPath: 新路径
+  oldPaths: 原路径列表
+  rName: 回收站文件名
+  oldName: 原名称
+  confirmedTargetPath: 已确认的目标路径
+  expireMinutes: 有效分钟数
+  ignoreCertificate: 是否忽略证书校验
+  keys: 键名列表
+  noFail: 是否忽略失败
+  policies: 策略列表
+  uuids: 唯一标识列表
+  rules: 规则列表
+  num: 数量
+  targetIP: 目标IP
+  targetPort: 目标端口
+  strategy: 策略
+  initialize: 是否初始化
+  sourceKind: 来源类型
+  targets: 目标列表
+  observed: 观测状态
+  locator: 定位信息
+  canonical: 规范形式
+  nativeId: 原生标识
+  position: 位置
+  scopeKey: 范围标识
+  marker: 标记
+  persistence: 持久化设置
+  protected: 是否受保护
+  uncertainFields: 不确定字段
+  permanent: 是否永久生效
+  targetPosition: 目标位置
+  actions: 动作列表
+  excludeChains: 排除的规则链
+  families: 地址族列表
+  oldRule: 原规则
+  io: 磁盘读写设备
+  newValue: 新值
+  configPath: 配置路径
+  serviceName: 服务名称
+  cursor: 游标
+  service: 服务
+  modules: 模块列表
+  sslRejectHandshake: 是否拒绝加密握手
+  buildMode: 构建模式
+  loadOrder: 加载顺序
+  packages: 软件包列表
+  PID: 进程ID
+  pid: 进程ID
+  disableFunctions: 禁用函数列表
+  maxExecutionTime: 最长执行时间
+  uploadMaxSize: 上传大小上限
+  rebuild: 是否重建
+  detailType: 详情类型
+  diskQuotaMB: 磁盘配额（MB）
+  maxPerPath: 每个路径保留上限
+  appData: 应用数据
+  backupData: 备份数据
+  ignoreFiles: 忽略的文件
+  interruptStep: 中断步骤
+  panelData: 面板数据
+  withDockerConf: 是否包含Docker配置
+  withLoginLog: 是否包含登录日志
+  withMonitorData: 是否包含监控数据
+  withOperationLog: 是否包含操作日志
+  withSystemLog: 是否包含系统日志
+  withTaskLog: 是否包含任务日志
+  deleteWithFile: 是否同时删除文件
+  backupAccountID: 备份账户ID
+  defaultConn: 默认连接
+  withReset: 是否重置
+  aiPrefix: AI命令前缀
+  aiRiskCommands: AI高风险命令
+  aiRiskCommandsDefault: 默认高风险命令
+  removeInfected: 是否删除感染文件
+  clamID: 病毒扫描任务ID
+  treeType: 目录树类型
+  passwd: 密码
+  used: 是否已使用
+  ips: IP地址列表
+  diskBus: 磁盘总线
+  diskPath: 磁盘路径
+  diskSize: 磁盘大小
+  imagePath: 镜像路径
+  osType: 操作系统类型
+  startAfterCreate: 是否创建后启动
+  sizeGiB: 容量（GiB）
+  checkDisks: 是否检查磁盘
+  deleteFile: 是否删除文件
+  error: 错误信息
+  bridgeName: 网桥名称
+  cidr: 网段
+  dhcpEnd: 动态地址结束值
+  dhcpStart: 动态地址起始值
+  sourceInterface: 源接口
+  modifiedAt: 修改时间
+  templateName: 模板名称
+  deleteDisk: 是否删除磁盘
+  appInstall: 应用安装信息
+  appType: 应用类型
+  createDb: 是否创建数据库
+  dbFormat: 数据库字符集
+  dbHost: 数据库主机
+  dbPassword: 数据库密码
+  dbUser: 数据库用户
+  enableSSL: 是否启用加密访问
+  ftpPassword: FTP密码
+  ftpUser: FTP用户名
+  templateOutputID: 模板输出ID
+  websiteSSLID: 网站证书ID
+  city: 城市
+  commonName: 通用名称
+  country: 国家
+  organizationUint: 组织单位
+  province: 省份
+  InstallIds: 安装ID列表
+  databaseID: 数据库ID
+  databaseType: 数据库类型
+  deleteApp: 是否删除关联应用
+  extCommand: 附加命令
+  newGroup: 新分组
+  blocked: 是否阻止
+  cacheUint: 缓存单位
+  extends: 扩展设置
+  logEnable: 是否开启日志
+  noneRef: 是否允许空来源
+  return: 返回值
+  serverNames: 服务器名称列表
+  cacheUnit: 缓存单位
+  match: 匹配条件
+  modifier: 匹配修饰符
+  proxyHost: 代理主机
+  proxyPass: 代理目标地址
+  proxySSLName: 代理证书主机名
+  replaces: 替换规则
+  serverCacheTime: 服务端缓存时间
+  serverCacheUnit: 服务端缓存时间单位
+  sni: 服务名称指示
+  sslVerify: 是否验证证书
+  cacheExpire: 缓存有效期
+  cacheExpireUnit: 缓存有效期单位
+  cacheLimit: 缓存上限
+  cacheLimitUnit: 缓存上限单位
+  shareCache: 共享缓存大小
+  shareCacheUnit: 共享缓存单位
+  ipFrom: IP来源
+  ipHeader: IP请求头
+  ipOther: 其他IP来源
+  keepPath: 是否保留路径
+  redirect: 重定向设置
+  redirectRoot: 是否重定向根路径
+  websiteGroupId: 网站分组ID
+  isIp: 是否为IP地址
+  acmeAccount: ACME账户
+  caId: 证书机构ID
+  certPath: 证书路径
+  certURL: 证书网址
+  dnsAccount: 域名解析账户
+  isIP: 是否为IP地址
+  masterSslId: 主节点证书ID
+  message: 消息
+  pem: PEM证书内容
+  startDate: 开始日期
+  accessLog: 访问日志
+  dbID: 数据库ID
+  defaultServer: 默认站点
+  errorLog: 错误日志
+  ftpId: FTP账户ID
+  rewrite: 伪静态规则
+  webSiteGroupId: 网站分组ID
+  webSiteSSL: 网站证书
+  webSiteSSLId: 网站证书ID
+  nameservers: 域名服务器列表
+  skipDNSCheck: 是否跳过解析检查
+  privateKeyFile: 私钥文件（Base64编码）
+  certificateFile: 证书文件（Base64编码）
+  routes: 路由列表
+  file_base64: 文件内容的 Base64 编码
+  filename: 上传文件名
+  request: 请求数据
