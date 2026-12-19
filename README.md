@@ -232,9 +232,14 @@ node dist/index.js --config config.yaml --transport http --host 127.0.0.1 --port
 - **自动化测试**：12 个测试文件、**123/123** 用例全部通过（可通过 `pnpm test` 复现），覆盖 MCP 协议、1Panel v2 签名（MD5 / HMAC-SHA256）、经典与 v2.6+ 终端协议及 `4410` 续租、SSH 兜底、两阶段审批、幂等与 CLI。
 - **已完成真机实测**：
   - **Docker 预构建多架构镜像与 Compose 容器运行**：已完成 GitHub Actions `linux/amd64` + `linux/arm64` 构建发布，并在真实 Linux 宿主机实测通过 GHCR 拉取、`docker compose up -d` 启动、`HEALTHCHECK` 转 `healthy`、只读挂载 `config.yaml` 与 `/app/logs/audit.jsonl` 命名卷写入（零密钥泄露）。
-  - **真实 1Panel v2（`v2.1.13`）全链路**：已实机通过 MD5 签名、核心业务 API（概览/网站/容器与实时统计/文件/计划任务/主机）、文件 multipart 上传 → 敏感键值脱敏读取 → 下载 → 两阶段审批删除、本机终端（含非零退出码）、容器终端、交互式会话全生命周期、后台长任务、密钥与密码双模式 SSH 主机复用（含凭据脱敏）、`ssh2` 直连真实 OpenSSH 兜底，以及跨面板/多主机批量运维与离线隔离。
+  - **真实 1Panel v2（`v2.1.13` 与 `v2.6.1` 双代版本）全链路**：
+    - `MD5` 与 `HMAC-SHA256` 双签名模式；
+    - 核心业务 API（概览/网站/容器与实时统计/文件/计划任务/主机/终端会话查询 `terminal_sessions_search`）；
+    - 文件 multipart 上传 → 敏感键值脱敏读取 → 下载 → 两阶段审批删除；
+    - 终端全场景：经典 v2 端点 404 自动回退、v2.6.1 原生端点直连与 `remoteSessionId` 握手、**真实 70 秒长任务跨 60 秒 Close `4410` 自动重鉴权续租（`terminalRevalidate=1`，零丢输出）**、本机与容器终端（含非零退出码）、交互式会话全生命周期、后台长任务；
+    - SSH 与批量运维：密钥与密码双模式 SSH 主机复用（含凭据脱敏）、`ssh2` 直连真实 OpenSSH 兜底，以及跨面板/多主机批量运维与离线隔离。
 - **尚未经实机环境验证项**：
-  - **1Panel `v2.6+` 专属特性与长尾接口**：`HMAC-SHA256` 签名、多独立 API Key（`1Panel-Key-ID`）、v2.6+ 终端每 60 秒 WS `4410` 无损续租已在本地高保真协议模拟中通过测试，但尚未在真实 `v2.6+` 面板实例上实测；841 个自动生成工具中的其余长尾接口亦未逐一实机联调。
+  - 需在 1Panel Web 界面手动创建的独立多 API Key（`1Panel-Key-ID` 请求头已在单元测试中覆盖），以及 841 个自动生成工具中的其余长尾接口尚未逐一在真实面板联调。
 
 ---
 
