@@ -1,0 +1,31 @@
+# 仅引用环境变量。复制到 config.yaml 后填写实际的面板地址。
+server:
+  transport: stdio
+  max_output_chars: 1800
+
+panels:
+  - id: primary
+    name: 主面板
+    url: https://panel.example.invalid
+    api_key: ${PANEL_API_KEY}
+    default: true
+    tags: [production]
+    protected: true
+    max_concurrency: 4
+    timeout_ms: 15000
+    tls:
+      reject_unauthorized: true
+      # ca_cert_path: /etc/1panel-mcp/ca.pem
+
+  # - id: staging
+  #   name: 测试面板
+  #   url: https://staging.example.invalid
+  #   api_key: ${STAGING_API_KEY}
+  #   key_id: "2"
+  #   tags: [staging]
+
+tools:
+  max_permission: readonly
+
+logging:
+  level: info

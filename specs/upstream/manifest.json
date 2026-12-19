@@ -1,0 +1,10 @@
+{
+  "repo": "1Panel-dev/1Panel",
+  "branch": "dev-v2",
+  "tag": "v2.6.1",
+  "commit": "0cbe8518c6dfa3e2918d7d44e16f47f41df6dd52",
+  "tagCommit": "6a889e606473884bf3e8f9730584147d9a67efb6",
+  "fetchedAt": "2026-12-19T09:56:46.207Z",
+  "sourceFile": "core/cmd/server/docs/docs.go",
+  "sha256": "3f4ce274bd3a2e5b80990adf5551a156b1b2b790c16fb4276c5c09ef132402e5"
+}

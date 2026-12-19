@@ -1,0 +1,12 @@
+node_modules/
+dist/
+coverage/
+.env*
+!.env.example
+config.yaml
+config.yml
+*.pem
+*.key
+*.log
+*.jsonl
+*.tsbuildinfo

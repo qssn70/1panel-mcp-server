@@ -1,0 +1,44 @@
+{
+  "name": "1panel-mcp-server",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@11.7.0",
+  "engines": {
+    "node": ">=22.0.0"
+  },
+  "bin": {
+    "1panel-mcp-server": "./dist/index.js"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "lint": "eslint .",
+    "spec:fetch": "tsx scripts/spec-fetch.ts",
+    "spec:generate": "tsx scripts/spec-generate.ts",
+    "spec:diff": "tsx scripts/spec-diff.ts",
+    "spec:coverage": "tsx scripts/spec-coverage.ts"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/node": "2.1.3",
+    "@modelcontextprotocol/server": "2.6.0",
+    "ssh2": "^1.17.0",
+    "undici": "^7.30.5",
+    "ws": "^8.23.3",
+    "yaml": "^2.9.1",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@types/node": "^22.20.8",
+    "@types/ssh2": "^1.15.6",
+    "@types/ws": "^8.18.2",
+    "eslint": "^10.17.0",
+    "tsx": "^4.23.16",
+    "typescript": "^6.0.3",
+    "typescript-eslint": "^8.76.0",
+    "vitest": "^5.1.2"
+  }
+}
