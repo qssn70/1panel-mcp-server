@@ -1,15 +1,15 @@
 # 首次部署先复制 config.example.yaml 为 config.yaml，修改两台面板的地址。
 # 复制 .env.example 为 .env，分别设置 MCP_AUTH_TOKEN、PANEL_API_KEY、STAGING_API_KEY。
 # 请使用独立的随机令牌，限制 .env 的读取权限，并确保容器内的 node 用户可读 config.yaml。
-# 启动命令为 docker compose up -d --build，查看状态用 docker compose ps。
+# 启动命令为 docker compose up -d（自动拉取预构建多架构镜像），更新镜像用 docker compose pull && docker compose up -d，查看状态用 docker compose ps。
 services:
   onepanel-mcp:
-    # 默认在宿主机对应的架构上构建。
-    # 若直接使用 CI 自动发布的 GHCR 多架构镜像（amd64/arm64），可注释掉 build 并改为：
-    # image: ghcr.io/qssn70/1panel-mcp-server:latest
-    build:
-      context: .
-    image: 1panel-mcp-server:local
+    # 默认使用 CI 自动发布的 GHCR 预构建多架构镜像（linux/amd64、linux/arm64），
+    # 也可在 .env 中设置 ONEPANEL_MCP_IMAGE 指定固定版本标签。
+    # 如需改用本地源码构建，取消下方 build 注释后执行 docker compose up -d --build。
+    image: ${ONEPANEL_MCP_IMAGE:-ghcr.io/qssn70/1panel-mcp-server:latest}
+    # build:
+    #   context: .
     restart: unless-stopped
     # 给正在执行的 HTTP 请求留出 30 秒，再为终端和面板连接释放预留时间。
     stop_grace_period: 40s

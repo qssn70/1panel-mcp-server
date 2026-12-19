@@ -146,8 +146,8 @@ docker pull ghcr.io/qssn70/1panel-mcp-server:latest
 准备好根目录的 `config.yaml`（确保 `server.allow_remote_http: true` 且配置了 `server.auth_token: "${MCP_AUTH_TOKEN}"`，并对容器内 `node` 用户可读）与 `.env` 后：
 
 ```sh
-# 本地构建并启动（如需直接使用 GHCR 预构建镜像，可按 docker-compose.yml 注释替换 image）
-docker compose up -d --build
+# 默认直接拉取 GHCR 预构建双架构镜像并启动（如需本地构建可按 docker-compose.yml 注释启用 build）
+docker compose up -d
 docker compose ps
 ```
 
