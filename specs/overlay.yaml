@@ -1,0 +1,38 @@
+# 键为大写方法和相对 /api/v2 的规范化路径。
+exclude_session_only:
+  POST /core/auth/api/generate: 生成或重置旧版密钥必须使用登录会话，拒绝 API Key
+  POST /core/auth/api/update: 更新旧版密钥配置必须使用登录会话，拒绝 API Key
+  POST /core/auth/api/keys/reveal: 查看独立密钥明文必须使用登录会话，拒绝 API Key
+
+specialized_ws_endpoints:
+  GET /hosts/terminal/local: delegated_to_specialized_tool
+  GET /hosts/terminal/ssh: delegated_to_specialized_tool
+  GET /hosts/terminal/container: delegated_to_specialized_tool
+  GET /process/ws: unsupported_ws
+  GET /vms/console/ws: unsupported_ws
+
+endpoint_overrides:
+  POST /files/upload: &upload
+    bodyMode: multipart
+    parameters:
+      - { in: formData, name: path, type: string, required: true }
+      - { in: formData, name: overwrite, type: boolean }
+      - { in: formData, name: file_base64, type: string, required: true }
+      - { in: formData, name: filename, type: string, required: true }
+  POST /files/chunkupload: *upload
+  GET /files/download:
+    responseMode: binary
+    parameters:
+      - { in: query, name: path, type: string, required: true }
+  POST /files/chunkdownload: { responseMode: binary }
+  GET /files/share/qrcode: { responseMode: binary }
+  GET /apps/icon/{key}: { responseMode: binary }
+  POST /containers/files/download: { responseMode: binary }
+  POST /containers/download/log: { responseMode: binary }
+  POST /core/settings/ssl/download: { responseMode: binary }
+  POST /websites/ssl/download: { responseMode: binary }
+  POST /websites/ca/download: { responseMode: binary }
+  POST /core/commands/upload:
+    bodyMode: multipart
+    parameters:
+      - { in: formData, name: file, type: file, required: true }

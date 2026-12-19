@@ -1,0 +1,561 @@
+{
+  "total": 850,
+  "generated": 842,
+  "delegated_to_specialized_tool": 3,
+  "excluded_session_only": 3,
+  "unsupported_ws": 2,
+  "available": 845,
+  "covered": 845,
+  "coveragePercent": 100,
+  "nonSession": 847,
+  "nonSessionPercent": 99.76,
+  "http": 842,
+  "httpPercent": 100,
+  "moduleCount": 60,
+  "permissions": {
+    "readonly": 376,
+    "maintenance": 27,
+    "admin": 439
+  },
+  "risks": {
+    "low": 376,
+    "medium": 27,
+    "high": 412,
+    "critical": 27
+  },
+  "modules": {
+    "acme": {
+      "label": "ACME 账户",
+      "total": 4,
+      "generated": 4,
+      "delegated_to_specialized_tool": 0,
+      "excluded_session_only": 0,
+      "unsupported_ws": 0
+    },
+    "ai": {
+      "label": "人工智能",
+      "total": 102,
+      "generated": 102,
+      "delegated_to_specialized_tool": 0,
+      "excluded_session_only": 0,
+      "unsupported_ws": 0
+    },
+    "alert": {
+      "label": "告警",
+      "total": 16,
+      "generated": 16,
+      "delegated_to_specialized_tool": 0,
+      "excluded_session_only": 0,
+      "unsupported_ws": 0
+    },
+    "api_key": {
+      "label": "接口密钥",
+      "total": 7,
+      "generated": 6,
+      "delegated_to_specialized_tool": 0,
+      "excluded_session_only": 1,
+      "unsupported_ws": 0
+    },
+    "app": {
+      "label": "应用商店",
+      "total": 33,
+      "generated": 33,
+      "delegated_to_specialized_tool": 0,
+      "excluded_session_only": 0,
+      "unsupported_ws": 0
+    },
+    "auth": {
+      "label": "身份认证",
+      "total": 16,
+      "generated": 14,
+      "delegated_to_specialized_tool": 0,
+      "excluded_session_only": 2,
+      "unsupported_ws": 0
+    },
+    "backup": {
+      "label": "备份账户",
+      "total": 26,
+      "generated": 26,
+      "delegated_to_specialized_tool": 0,
+      "excluded_session_only": 0,
+      "unsupported_ws": 0
+    },
+    "ca": {
+      "label": "证书颁发机构",
+      "total": 9,
+      "generated": 9,
+      "delegated_to_specialized_tool": 0,
+      "excluded_session_only": 0,
+      "unsupported_ws": 0
+    },
+    "clam": {
+      "label": "病毒扫描",
+      "total": 12,
+      "generated": 12,
+      "delegated_to_specialized_tool": 0,
+      "excluded_session_only": 0,
+      "unsupported_ws": 0
+    },
+    "command": {
+      "label": "快捷命令",
+      "total": 9,
+      "generated": 9,
+      "delegated_to_specialized_tool": 0,
+      "excluded_session_only": 0,
+      "unsupported_ws": 0
+    },
+    "cronjob": {
+      "label": "计划任务",
+      "total": 16,
+      "generated": 16,
+      "delegated_to_specialized_tool": 0,
+      "excluded_session_only": 0,
+      "unsupported_ws": 0
+    },
+    "dashboard": {
+      "label": "概览",
+      "total": 16,
+      "generated": 16,
+      "delegated_to_specialized_tool": 0,
+      "excluded_session_only": 0,
+      "unsupported_ws": 0
+    },
+    "database": {
+      "label": "数据库",
+      "total": 9,
+      "generated": 9,
+      "delegated_to_specialized_tool": 0,
+      "excluded_session_only": 0,
+      "unsupported_ws": 0
+    },
+    "db_common": {
+      "label": "数据库通用配置",
+      "total": 3,
+      "generated": 3,
+      "delegated_to_specialized_tool": 0,
+      "excluded_session_only": 0,
+      "unsupported_ws": 0
+    },
+    "device": {
+      "label": "系统设备",
+      "total": 12,
+      "generated": 12,
+      "delegated_to_specialized_tool": 0,
+      "excluded_session_only": 0,
+      "unsupported_ws": 0
+    },
+    "diagnostics": {
+      "label": "运行诊断",
+      "total": 6,
+      "generated": 6,
+      "delegated_to_specialized_tool": 0,
+      "excluded_session_only": 0,
+      "unsupported_ws": 0
+    },
+    "disk": {
+      "label": "磁盘管理",
+      "total": 4,
+      "generated": 4,
+      "delegated_to_specialized_tool": 0,
+      "excluded_session_only": 0,
+      "unsupported_ws": 0
+    },
+    "dns": {
+      "label": "域名解析",
+      "total": 4,
+      "generated": 4,
+      "delegated_to_specialized_tool": 0,
+      "excluded_session_only": 0,
+      "unsupported_ws": 0
+    },
+    "docker": {
+      "label": "容器",
+      "total": 28,
+      "generated": 28,
+      "delegated_to_specialized_tool": 0,
+      "excluded_session_only": 0,
+      "unsupported_ws": 0
+    },
+    "docker_compose": {
+      "label": "容器编排",
+      "total": 7,
+      "generated": 7,
+      "delegated_to_specialized_tool": 0,
+      "excluded_session_only": 0,
+      "unsupported_ws": 0
+    },
+    "docker_engine": {
+      "label": "容器引擎",
+      "total": 8,
+      "generated": 8,
+      "delegated_to_specialized_tool": 0,
+      "excluded_session_only": 0,
+      "unsupported_ws": 0
+    },
+    "docker_image": {
+      "label": "容器镜像",
+      "total": 10,
+      "generated": 10,
+      "delegated_to_specialized_tool": 0,
+      "excluded_session_only": 0,
+      "unsupported_ws": 0
+    },
+    "docker_network": {
+      "label": "容器网络",
+      "total": 4,
+      "generated": 4,
+      "delegated_to_specialized_tool": 0,
+      "excluded_session_only": 0,
+      "unsupported_ws": 0
+    },
+    "docker_repo": {
+      "label": "镜像仓库",
+      "total": 6,
+      "generated": 6,
+      "delegated_to_specialized_tool": 0,
+      "excluded_session_only": 0,
+      "unsupported_ws": 0
+    },
+    "docker_template": {
+      "label": "编排模板",
+      "total": 6,
+      "generated": 6,
+      "delegated_to_specialized_tool": 0,
+      "excluded_session_only": 0,
+      "unsupported_ws": 0
+    },
+    "docker_volume": {
+      "label": "数据卷",
+      "total": 4,
+      "generated": 4,
+      "delegated_to_specialized_tool": 0,
+      "excluded_session_only": 0,
+      "unsupported_ws": 0
+    },
+    "domain": {
+      "label": "网站域名",
+      "total": 4,
+      "generated": 4,
+      "delegated_to_specialized_tool": 0,
+      "excluded_session_only": 0,
+      "unsupported_ws": 0
+    },
+    "fail2ban": {
+      "label": "防暴力破解",
+      "total": 7,
+      "generated": 7,
+      "delegated_to_specialized_tool": 0,
+      "excluded_session_only": 0,
+      "unsupported_ws": 0
+    },
+    "file": {
+      "label": "文件管理",
+      "total": 60,
+      "generated": 60,
+      "delegated_to_specialized_tool": 0,
+      "excluded_session_only": 0,
+      "unsupported_ws": 0
+    },
+    "firewall": {
+      "label": "防火墙",
+      "total": 27,
+      "generated": 27,
+      "delegated_to_specialized_tool": 0,
+      "excluded_session_only": 0,
+      "unsupported_ws": 0
+    },
+    "ftp": {
+      "label": "文件传输",
+      "total": 8,
+      "generated": 8,
+      "delegated_to_specialized_tool": 0,
+      "excluded_session_only": 0,
+      "unsupported_ws": 0
+    },
+    "group": {
+      "label": "系统分组",
+      "total": 8,
+      "generated": 8,
+      "delegated_to_specialized_tool": 0,
+      "excluded_session_only": 0,
+      "unsupported_ws": 0
+    },
+    "health": {
+      "label": "健康检查",
+      "total": 1,
+      "generated": 1,
+      "delegated_to_specialized_tool": 0,
+      "excluded_session_only": 0,
+      "unsupported_ws": 0
+    },
+    "host": {
+      "label": "主机",
+      "total": 10,
+      "generated": 10,
+      "delegated_to_specialized_tool": 0,
+      "excluded_session_only": 0,
+      "unsupported_ws": 0
+    },
+    "host_tool": {
+      "label": "主机工具",
+      "total": 9,
+      "generated": 9,
+      "delegated_to_specialized_tool": 0,
+      "excluded_session_only": 0,
+      "unsupported_ws": 0
+    },
+    "https": {
+      "label": "网站加密访问",
+      "total": 2,
+      "generated": 2,
+      "delegated_to_specialized_tool": 0,
+      "excluded_session_only": 0,
+      "unsupported_ws": 0
+    },
+    "logs": {
+      "label": "日志",
+      "total": 7,
+      "generated": 7,
+      "delegated_to_specialized_tool": 0,
+      "excluded_session_only": 0,
+      "unsupported_ws": 0
+    },
+    "mcp": {
+      "label": "MCP 服务",
+      "total": 11,
+      "generated": 11,
+      "delegated_to_specialized_tool": 0,
+      "excluded_session_only": 0,
+      "unsupported_ws": 0
+    },
+    "menu": {
+      "label": "菜单设置",
+      "total": 1,
+      "generated": 1,
+      "delegated_to_specialized_tool": 0,
+      "excluded_session_only": 0,
+      "unsupported_ws": 0
+    },
+    "mongodb": {
+      "label": "MongoDB 数据库",
+      "total": 11,
+      "generated": 11,
+      "delegated_to_specialized_tool": 0,
+      "excluded_session_only": 0,
+      "unsupported_ws": 0
+    },
+    "monitor": {
+      "label": "监控",
+      "total": 7,
+      "generated": 7,
+      "delegated_to_specialized_tool": 0,
+      "excluded_session_only": 0,
+      "unsupported_ws": 0
+    },
+    "mysql": {
+      "label": "MySQL 数据库",
+      "total": 23,
+      "generated": 23,
+      "delegated_to_specialized_tool": 0,
+      "excluded_session_only": 0,
+      "unsupported_ws": 0
+    },
+    "network": {
+      "label": "主机网络",
+      "total": 7,
+      "generated": 7,
+      "delegated_to_specialized_tool": 0,
+      "excluded_session_only": 0,
+      "unsupported_ws": 0
+    },
+    "nginx": {
+      "label": "网站服务器配置",
+      "total": 4,
+      "generated": 4,
+      "delegated_to_specialized_tool": 0,
+      "excluded_session_only": 0,
+      "unsupported_ws": 0
+    },
+    "openresty": {
+      "label": "网页服务器",
+      "total": 10,
+      "generated": 10,
+      "delegated_to_specialized_tool": 0,
+      "excluded_session_only": 0,
+      "unsupported_ws": 0
+    },
+    "php": {
+      "label": "网站 PHP 配置",
+      "total": 1,
+      "generated": 1,
+      "delegated_to_specialized_tool": 0,
+      "excluded_session_only": 0,
+      "unsupported_ws": 0
+    },
+    "php_ext": {
+      "label": "PHP 扩展",
+      "total": 4,
+      "generated": 4,
+      "delegated_to_specialized_tool": 0,
+      "excluded_session_only": 0,
+      "unsupported_ws": 0
+    },
+    "postgresql": {
+      "label": "PostgreSQL 数据库",
+      "total": 9,
+      "generated": 9,
+      "delegated_to_specialized_tool": 0,
+      "excluded_session_only": 0,
+      "unsupported_ws": 0
+    },
+    "process": {
+      "label": "进程",
+      "total": 4,
+      "generated": 3,
+      "delegated_to_specialized_tool": 0,
+      "excluded_session_only": 0,
+      "unsupported_ws": 1
+    },
+    "redis": {
+      "label": "Redis 数据库",
+      "total": 8,
+      "generated": 8,
+      "delegated_to_specialized_tool": 0,
+      "excluded_session_only": 0,
+      "unsupported_ws": 0
+    },
+    "runtime": {
+      "label": "运行环境",
+      "total": 25,
+      "generated": 25,
+      "delegated_to_specialized_tool": 0,
+      "excluded_session_only": 0,
+      "unsupported_ws": 0
+    },
+    "script": {
+      "label": "脚本库",
+      "total": 6,
+      "generated": 6,
+      "delegated_to_specialized_tool": 0,
+      "excluded_session_only": 0,
+      "unsupported_ws": 0
+    },
+    "ssh": {
+      "label": "远程登录",
+      "total": 13,
+      "generated": 13,
+      "delegated_to_specialized_tool": 0,
+      "excluded_session_only": 0,
+      "unsupported_ws": 0
+    },
+    "ssl": {
+      "label": "SSL 证书",
+      "total": 14,
+      "generated": 14,
+      "delegated_to_specialized_tool": 0,
+      "excluded_session_only": 0,
+      "unsupported_ws": 0
+    },
+    "system": {
+      "label": "系统设置",
+      "total": 52,
+      "generated": 52,
+      "delegated_to_specialized_tool": 0,
+      "excluded_session_only": 0,
+      "unsupported_ws": 0
+    },
+    "task_log": {
+      "label": "任务日志",
+      "total": 3,
+      "generated": 3,
+      "delegated_to_specialized_tool": 0,
+      "excluded_session_only": 0,
+      "unsupported_ws": 0
+    },
+    "terminal": {
+      "label": "终端",
+      "total": 6,
+      "generated": 3,
+      "delegated_to_specialized_tool": 3,
+      "excluded_session_only": 0,
+      "unsupported_ws": 0
+    },
+    "vm": {
+      "label": "虚拟机",
+      "total": 41,
+      "generated": 40,
+      "delegated_to_specialized_tool": 0,
+      "excluded_session_only": 0,
+      "unsupported_ws": 1
+    },
+    "website": {
+      "label": "网站",
+      "total": 59,
+      "generated": 59,
+      "delegated_to_specialized_tool": 0,
+      "excluded_session_only": 0,
+      "unsupported_ws": 0
+    },
+    "website_template": {
+      "label": "网站模板",
+      "total": 11,
+      "generated": 11,
+      "delegated_to_specialized_tool": 0,
+      "excluded_session_only": 0,
+      "unsupported_ws": 0
+    }
+  },
+  "exceptions": [
+    {
+      "key": "GET /hosts/terminal/container",
+      "module": "terminal",
+      "label": "终端",
+      "status": "delegated_to_specialized_tool"
+    },
+    {
+      "key": "GET /hosts/terminal/local",
+      "module": "terminal",
+      "label": "终端",
+      "status": "delegated_to_specialized_tool"
+    },
+    {
+      "key": "GET /hosts/terminal/ssh",
+      "module": "terminal",
+      "label": "终端",
+      "status": "delegated_to_specialized_tool"
+    },
+    {
+      "key": "GET /process/ws",
+      "module": "process",
+      "label": "进程",
+      "status": "unsupported_ws"
+    },
+    {
+      "key": "GET /vms/console/ws",
+      "module": "vm",
+      "label": "虚拟机",
+      "status": "unsupported_ws"
+    },
+    {
+      "key": "POST /core/auth/api/generate",
+      "module": "auth",
+      "label": "身份认证",
+      "status": "excluded_session_only",
+      "reason": "生成或重置旧版密钥必须使用登录会话，拒绝 API Key"
+    },
+    {
+      "key": "POST /core/auth/api/keys/reveal",
+      "module": "api_key",
+      "label": "接口密钥",
+      "status": "excluded_session_only",
+      "reason": "查看独立密钥明文必须使用登录会话，拒绝 API Key"
+    },
+    {
+      "key": "POST /core/auth/api/update",
+      "module": "auth",
+      "label": "身份认证",
+      "status": "excluded_session_only",
+      "reason": "更新旧版密钥配置必须使用登录会话，拒绝 API Key"
+    }
+  ]
+}
