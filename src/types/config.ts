@@ -49,7 +49,7 @@ export const panelConfigSchema = z.strictObject({
   key_id: text.regex(/^[!-~]+$/).optional(),
   signature_version: z.enum(['hmac-sha256', 'md5']).default(p.signature_version),
   api_version: z.enum(['v2', 'v1']).default(p.api_version),
-  default: flag(false), protected: flag(false), tags: strings.default([]),
+  default: flag(false), tags: strings.default([]),
   timeout_ms: positive(p.timeout_ms), max_concurrency: positive(p.max_concurrency),
   max_permission: permission.optional(),
   tls: z.strictObject({
@@ -85,7 +85,6 @@ export const configSchema = z.strictObject({
     approval: z.strictObject({
       enabled: flag(a.enabled), ttl_seconds: positive(a.ttl_seconds),
       require_for_admin_writes: flag(a.require_for_admin_writes),
-      require_for_protected_panels: flag(a.require_for_protected_panels),
       require_for_batch_writes: flag(a.require_for_batch_writes),
       dangerous_command_patterns: z.array(text.refine(pattern => {
         try { new RegExp(pattern); return true; } catch { return false; }

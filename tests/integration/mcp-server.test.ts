@@ -42,7 +42,7 @@ function url(server: Server) {
 function application(panelUrl: string, file_path: string, stateless: boolean, catalog: ToolDefinition[] = []) {
   const config = configSchema.parse({
     server: { transport: 'http', stateless, path: '/rpc', auth_token: 'private-http-token' },
-    panels: [{ id: 'primary', name: '主面板', url: panelUrl, api_key: 'panel-secret', protected: true },
+    panels: [{ id: 'primary', name: '主面板', url: panelUrl, api_key: 'panel-secret' },
       { id: 'other', name: '备面板', url: panelUrl, api_key: 'backup-secret' }],
     security: { audit: file_path ? { file_path } : { enabled: false } }, tools: { max_permission: 'maintenance', deny_tools: ['hidden'] },
   });
@@ -145,7 +145,7 @@ it.each([true, false])('Streamable HTTP 端到端，stateless=%s', async statele
     const change = { panel_id: 'primary', password: 'private-value', idempotency_key: 'once' };
     const pending = await call(write.name, change);
     expect(pending.error).toBe(true);
-    expect(pending.text).toContain('受保护');
+    expect(pending.text).toContain('高风险工具');
     const approval_id = pending.text.match(/apr_[a-f0-9]{12}/)?.[0];
     expect(approval_id).toBeTruthy();
     expect((await call('approval_list_pending')).text).toContain(approval_id);

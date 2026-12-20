@@ -37,13 +37,24 @@ describe('配置加载', () => {
 
   it('默认按风险审批，旧版显式批量开关、管理员写入字段和自定义正则仍可加载', () => {
     expect(parseConfig(yaml, env).security.approval).toMatchObject({
-      enabled: true, require_for_protected_panels: true, require_for_batch_writes: false, dangerous_command_patterns: [],
+      enabled: true, require_for_batch_writes: false, dangerous_command_patterns: [],
     });
     const config = parseConfig([yaml, 'security:', '  approval:', '    require_for_batch_writes: true',
       '    require_for_admin_writes: false', "    dangerous_command_patterns: ['\\bdd\\b']"].join('\n'), env);
     expect(config.security.approval).toMatchObject({
       require_for_batch_writes: true, require_for_admin_writes: false, dangerous_command_patterns: ['\\bdd\\b'],
     });
+  });
+
+  it('全局和面板均接受 manual，严格拒绝已移除的旧配置项', () => {
+    const manual = parseConfig(yaml.replace('id: a', 'id: a, max_permission: manual') +
+      '\ntools: {max_permission: manual}', env);
+    expect(manual.tools.max_permission).toBe('manual');
+    expect(manual.panels[0]?.max_permission).toBe('manual');
+    expect(() => parseConfig(yaml.replace('id: a', 'id: a, protected: false'), env))
+      .toThrow(/panels\.0.*未知配置项/);
+    expect(() => parseConfig(yaml + '\nsecurity: {approval: {require_for_protected_panels: true}}', env))
+      .toThrow(/security\.approval.*未知配置项/);
   });
 
   it('中文报错不包含已经解析的值或原始 YAML 片段', () => {

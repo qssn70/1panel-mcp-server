@@ -15,7 +15,7 @@ import { decodeFrame, encodeCmd } from '../../src/terminal/index.js';
 import { configSchema } from '../../src/types/config.js';
 
 const init = { protocolVersion: '2025-11-25', capabilities: {}, clientInfo: { name: 'full-e2e', version: '1' } };
-const panel = { id: 'online', name: '生产', api_key: 'test-panel-key', protected: true, default: true };
+const panel = { id: 'online', name: '生产', api_key: 'test-panel-key', default: true };
 const tools = { max_permission: 'admin' };
 const auth = { Authorization: 'Bearer test-mcp-token' };
 
@@ -31,7 +31,7 @@ async function tempDirectory() {
   return dir;
 }
 
-async function fixture({ batch = false, mode = 'maintenance', onlineMode = 'admin', protectedPanel = true,
+async function fixture({ batch = false, exitCode = 7, mode = 'maintenance', onlineMode = 'admin',
   approval = {} } = {}) {
   const audit = join(await tempDirectory(), 'audit.jsonl');
   const requests: { path: string; method: string; body: string; entrance: string | string[] | undefined }[] = [];
@@ -73,8 +73,8 @@ async function fixture({ batch = false, mode = 'maintenance', onlineMode = 'admi
         if (!id) return;
         if (batch) await offline;
         client.send(encodeCmd('\n__MCP_START_' + id + '__\n已响应 test-panel-key password=hidden-value\n'));
-        exit = '__MCP_EXIT_' + id + '_' + (batch ? 0 : 7) + '__\n';
-        if (batch) client.send(encodeCmd(exit));
+        exit = '__MCP_EXIT_' + id + '_' + exitCode + '__\n';
+        if (exitCode === 0) client.send(encodeCmd(exit));
         else client.close(4410);
       });
     });
@@ -84,8 +84,9 @@ async function fixture({ batch = false, mode = 'maintenance', onlineMode = 'admi
   const url = address(mock);
   const config = configSchema.parse({
     server: { transport: 'http', auth_token: 'test-mcp-token' }, tools: { max_permission: mode },
-    panels: [{ ...panel, url, protected: protectedPanel, max_permission: onlineMode },
+    panels: [{ ...panel, url, max_permission: onlineMode },
       { id: 'offline', name: '离线', api_key: 'second-panel-key', url: url + '/offline' },
+      { id: 'business', name: '业务', api_key: 'business-panel-key', url, max_permission: 'maintenance' },
       { id: 'audit', name: '审计', api_key: 'audit-panel-key', url, max_permission: 'readonly' }],
     security: { audit: { file_path: audit }, approval },
     terminal: { default_exec_timeout_ms: 2500, revalidate_grace_ms: 1500 },
@@ -158,8 +159,85 @@ it('Streamable HTTP 全量目录、鉴权和健康检查', async () => {
   checkCatalog((await f.rpc('tools/list')).tools);
 });
 
+it('手动模式开放全量工具，关闭维护审批后查询照常执行，所有写入仍要明确批准', async () => {
+  const f = await fixture({ mode: 'manual', approval: { enabled: false } });
+  checkCatalog((await f.rpc('tools/list')).tools);
+  const panel_id = 'online';
+  for (const name of ['panel_list', 'audit_query', 'approval_list_pending', 'terminal_session_list']) {
+    expect((await f.call(name, {})).error, name).toBe(false);
+  }
+  expect((await f.call('docker_stats_by_id', { panel_id, id: 'app' })).error).toBe(false);
+  const query = await f.approve('terminal_session_list', { panel_id, require_approval: true,
+    risk_reason: '核对会话清单' }, '核对会话清单');
+  expect((await f.call('terminal_session_list', query)).error).toBe(false);
+  expect(f.requests).toHaveLength(1);
+
+  for (const [name, args] of [
+    ['website_operate', { panel_id, id: 1, operate: 'start' }],
+    ['docker_operate', { panel_id, names: ['app'], operation: 'restart' }],
+    ['file_upload', { panel_id, path: '/tmp', filename: 'x', file_base64: 'YQ==' }],
+  ] as const) {
+    const before = f.requests.length;
+    const approved = await f.approve(name, args, '手动批准模式写操作');
+    expect(f.requests).toHaveLength(before);
+    expect((await f.call(name, approved)).error).toBe(false);
+    expect(f.requests).toHaveLength(before + 1);
+  }
+  const exec = await f.approve('terminal_exec', { panel_id, mode: 'local', command: 'ls -la',
+    require_approval: false }, '手动批准模式写操作');
+  expect(f.handshakes).toHaveLength(0);
+  expect((await f.call('terminal_exec', exec)).error).toBe(false);
+  expect(f.commands).toHaveLength(1);
+  expect(f.commands[0]).toContain('ls -la');
+
+  const task = { panel_id, mode: 'local', command: 'reboot', require_approval: true, risk_reason: '将中断业务' };
+  const pending = await f.call('terminal_task_start', task);
+  for (const reason of ['手动批准模式写操作', '将中断业务', '关闭或重启主机']) expect(pending.text).toContain(reason);
+  const approval_id = pending.text.match(/apr_\w+/)?.[0];
+  expect((await f.call('approval_reject', { approval_id })).error).toBe(false);
+  expect((await f.call('terminal_task_start', { ...task, approval_id, confirm_approved: true })).text).toContain('作废');
+  expect(f.commands).toHaveLength(1);
+  expect((await f.call('website_del', { panel_id, id: 1 })).text).toMatch(/手动批准模式写操作.*高风险工具/);
+});
+
+it('手动模式下跨面板执行 uptime 须先审批，关闭维护审批也不可绕过', async () => {
+  const f = await fixture({ mode: 'manual', approval: { enabled: false }, exitCode: 0 });
+  const targets = { panel_ids: ['online', 'business'] };
+  const read = await f.call('batch_api_call', { ...targets, tool_name: 'docker_stats_by_id', args: { id: 'app' } });
+  expect(JSON.parse(read.text).succeeded).toBe(2);
+  const approved = await f.approve('batch_terminal_exec', { ...targets, command: 'uptime' }, '手动批准模式写操作');
+  expect(f.handshakes).toHaveLength(0);
+  const result = await f.call('batch_terminal_exec', approved);
+  expect(JSON.parse(result.text)).toMatchObject({ succeeded: 2, failed: 0 });
+  expect(f.commands).toHaveLength(2);
+  expect((await f.call('batch_terminal_exec', approved)).text).toContain('已消费');
+  expect(f.commands).toHaveLength(2);
+});
+
+it('全局管理员按四台面板的上限分流，批量写入按最严格模式审批或整批拒绝', async () => {
+  const f = await fixture({ mode: 'admin', onlineMode: 'manual' });
+  const panels = JSON.parse((await f.call('panel_list', {})).text);
+  expect(panels).toContainEqual(expect.objectContaining({ id: 'online', max_permission: 'manual' }));
+  const args = { id: 1, operate: 'start' };
+  const write = (panel_id: string) => f.call('website_operate', { panel_id, ...args });
+  expect((await write('online')).text).toContain('手动批准模式写操作');
+  expect((await write('audit')).text).toContain('权限不足');
+  expect((await write('business')).error).toBe(false);
+  expect((await f.call('website_del', { panel_id: 'business', id: 1 })).text).toContain('高风险工具');
+  expect((await f.call('website_del', { panel_id: 'offline', id: 1 })).error).toBe(false);
+  const batch = { tool_name: 'website_operate', args, panel_ids: ['online', 'offline'] };
+  expect((await f.call('batch_api_call', { ...batch, panel_ids: [...batch.panel_ids, 'audit'] })).text)
+    .toContain('权限不足');
+  expect((await f.call('batch_api_call', { ...batch, panel_ids: ['online', 'business'] })).text)
+    .toContain('手动批准模式写操作');
+  const approved = await f.approve('batch_api_call', batch, '手动批准模式写操作');
+  expect(f.requests).toHaveLength(2);
+  expect(JSON.parse((await f.call('batch_api_call', approved)).text).succeeded).toBe(2);
+  expect(f.requests).toHaveLength(4);
+});
+
 it('维护模式按实际终端命令与模型说明审批，确认时可以省略风险字段', async () => {
-  const f = await fixture({ protectedPanel: false });
+  const f = await fixture();
   const target = { panel_id: 'online', mode: 'local' };
   for (const command of ['ls -la', 'rm -rf /tmp/test-cache', 'dd if=/dev/zero of=/tmp/test.img bs=1M count=1']) {
     const result = await f.call('terminal_exec', { ...target, command });
@@ -180,7 +258,7 @@ it('维护模式按实际终端命令与模型说明审批，确认时可以省�
 });
 
 it('维护模式下交互会话可直接查询，后台任务先检查模型与命令风险', async () => {
-  const f = await fixture({ protectedPanel: false });
+  const f = await fixture();
   const target = { panel_id: 'online', mode: 'local' };
   const opened = await f.call('terminal_session_open', target);
   expect(opened.error).toBe(false);
@@ -195,7 +273,7 @@ it('维护模式下交互会话可直接查询，后台任务先检查模型与�
 });
 
 it('维护模式按单次和批量 API 的实际动作审批，控制字段不转发', async () => {
-  const f = await fixture({ protectedPanel: false });
+  const f = await fixture();
   const panel_id = 'online';
   const restart = { names: ['app'], operation: 'restart' };
   const batch = { panel_ids: [panel_id], tool_name: 'docker_operate' };
@@ -244,7 +322,7 @@ it('管理员模式跳过全部审批，保留显式目标、脱敏审计和幂�
 });
 
 it('全局管理员仍逐台应用维护和只读上限，批次先校验所有目标', async () => {
-  const f = await fixture({ mode: 'admin', onlineMode: 'maintenance', protectedPanel: false });
+  const f = await fixture({ mode: 'admin', onlineMode: 'maintenance' });
   const call = (panel_id: string) => f.call('website_del', { panel_id, id: 1 });
   expect((await call('online')).text).toContain('等待用户审批');
   expect((await call('audit')).text).toContain('权限不足');
@@ -278,7 +356,7 @@ it('生成工具编码路径，写入经审批后执行一次并审计', async (
   const read = await f.call('docker_stats_by_id', { id: 'abc/42' });
   expect(read.error).toBe(false);
   expect(JSON.parse(read.text)).toEqual({ path: '/api/v2/containers/stats/abc%2F42', password: '[REDACTED]' });
-  const args = await f.approve('website_del', { panel_id: 'online', id: 42 }, '受保护');
+  const args = await f.approve('website_del', { panel_id: 'online', id: 42 }, '高风险工具');
   expect(f.requests).toHaveLength(1);
   expect((await f.call('website_del', args)).error).toBe(false);
   expect((await f.call('website_del', args)).text).toContain('已消费');
@@ -326,8 +404,8 @@ it('终端检查跨服与危险命令，4410 续租后接收退出码，SSH 主�
 });
 
 it('交互输入触发高危审批，重复关闭 HTTP 同步释放活跃终端', async () => {
-  const f = await fixture();
-  const args = await f.approve('terminal_session_open', { panel_id: 'online', mode: 'local' }, '受保护');
+  const f = await fixture({ mode: 'manual' });
+  const args = await f.approve('terminal_session_open', { panel_id: 'online', mode: 'local' }, '手动批准模式写操作，高风险工具');
   const opened = await f.call('terminal_session_open', args);
   expect(opened.error).toBe(false);
   expect(f.ws.clients.size).toBe(1);
@@ -354,7 +432,7 @@ it('面板权限不足时不发起终端连接', async () => {
 });
 
 it('维护模式批量终端仅拦截高危请求，常规巡检直接并行且故障隔离', async () => {
-  const f = await fixture({ batch: true, protectedPanel: false });
+  const f = await fixture({ batch: true, exitCode: 0 });
   const targets = { panel_ids: ['online', 'offline'], max_concurrency: 2 };
   for (const args of [{ command: 'rm -rf /' }, { command: 'uptime', require_approval: true }]) {
     expect((await f.call('batch_terminal_exec', { ...targets, ...args })).text).toContain('等待用户审批');
@@ -372,9 +450,9 @@ it('维护模式批量终端仅拦截高危请求，常规巡检直接并行且�
 });
 
 it('特殊请求按面板契约发送数组、同名路径字段、登录头和文件，审计省略文件内容', async () => {
-  const f = await fixture();
+  const f = await fixture({ mode: 'manual' });
   async function send(name: string, args: object, write = true) {
-    const params = write ? await f.approve(name, { panel_id: 'online', ...args }, '受保护') : args;
+    const params = write ? await f.approve(name, { panel_id: 'online', ...args }, '手动批准模式写操作') : args;
     const result = await f.call(name, params);
     expect(result.error, result.text).toBe(false);
     return f.requests.at(-1)!;

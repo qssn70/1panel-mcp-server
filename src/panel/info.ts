@@ -8,7 +8,7 @@ export function publicInfo(config: PanelConfig): PanelInfo {
   const local = new Redactor([config.api_key]);
   const clean = (value: string) => defaultRedactor.redactText(local.redactText(value));
   return {
-    id: clean(id), name: clean(name), url: clean(url), api_version, default: config.default, protected: config.protected,
+    id: clean(id), name: clean(name), url: clean(url), api_version, default: config.default,
     tags: tags.map(clean), max_permission, max_concurrency,
     health: 'unknown', active: 0, queued: 0, circuit: 'closed', lastError: null, lastCheckedAt: null,
   };

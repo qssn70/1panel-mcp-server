@@ -22,7 +22,7 @@ export function calculateCoverage({ tools, entries }: Catalog) {
     if (entry.status !== 'generated') exceptions.push(entry);
   }
   if (totals.generated !== tools.length) throw new Error('覆盖率统计与工具数量不一致');
-  const permissions = { readonly: 0, maintenance: 0, admin: 0 };
+  const permissions = { readonly: 0, manual: 0, maintenance: 0, admin: 0 };
   const risks = { low: 0, medium: 0, high: 0, critical: 0 };
   for (const tool of tools) {
     permissions[tool.permission]++;

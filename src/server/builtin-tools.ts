@@ -10,8 +10,8 @@ const approvalSchema = { ...schema, properties: { approval_id: id }, required: [
 
 export const builtinTools: readonly ToolDefinition[] = [
   {
-    ...base, name: 'panel_list', description: '列出纳管面板、标签、保护标记与运行状态.',
-    searchHint: 'list panels tags status protected', inputSchema: { ...schema, properties: {} },
+    ...base, name: 'panel_list', description: '列出纳管面板、标签、权限上限与运行状态.',
+    searchHint: 'list panels tags permission limit status', inputSchema: { ...schema, properties: {} },
   },
   {
     ...base, name: 'panel_health_check', description: '检查指定或全部面板连通性、密钥鉴权、时钟与 IP 白名单.',
@@ -19,17 +19,17 @@ export const builtinTools: readonly ToolDefinition[] = [
     inputSchema: { ...schema, properties: { panel_id: id } },
   },
   {
-    ...base, module: 'approval', name: 'approval_list_pending', description: '查看待用户确认的高风险操作审批单.',
+    ...base, module: 'approval', name: 'approval_list_pending', description: '查看待用户确认的操作审批单.',
     searchHint: 'list pending approval requests', inputSchema: { ...schema, properties: {} },
   },
   {
-    ...base, module: 'approval', name: 'approval_approve', permission: 'maintenance', riskLevel: 'medium',
+    ...base, module: 'approval', name: 'approval_approve', permission: 'manual', riskLevel: 'medium',
     description: '仅在用户明确同意后批准审批单，随后须携带原参数及审批编号重试.',
     searchHint: 'approve pending operation confirmation', inputSchema: approvalSchema,
   },
   {
-    ...base, module: 'approval', name: 'approval_reject', permission: 'maintenance',
-    description: '拒绝并作废高风险操作审批单.',
+    ...base, module: 'approval', name: 'approval_reject', permission: 'manual',
+    description: '拒绝并作废操作审批单.',
     searchHint: 'reject cancel pending approval', inputSchema: approvalSchema,
   },
   {

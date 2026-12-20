@@ -16,7 +16,7 @@ export interface PanelRuntimeState {
 }
 
 export type PanelInfo = Pick<PanelConfig,
-  'id' | 'name' | 'url' | 'api_version' | 'default' | 'protected' | 'tags' | 'max_permission' | 'max_concurrency'
+  'id' | 'name' | 'url' | 'api_version' | 'default' | 'tags' | 'max_permission' | 'max_concurrency'
 > & PanelRuntimeState;
 
 export interface RequestControl {

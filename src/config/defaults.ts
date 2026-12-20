@@ -12,7 +12,7 @@ export const defaults = {
   security: {
     approval: {
       enabled: true, ttl_seconds: 300, require_for_admin_writes: true,
-      require_for_protected_panels: true, require_for_batch_writes: false,
+      require_for_batch_writes: false,
       dangerous_command_patterns: [],
     },
     idempotency: { ttl_seconds: 60 },

@@ -227,7 +227,7 @@ it('按方法对比增删、引用模型里的类型与必填变更，并定位�
 it('逐项核算覆盖率，区分登录会话、终端接管和其他 WebSocket', () => {
   const summary = calculateCoverage(catalog);
   expect(summary).toMatchObject({
-    total: 850, generated: 841, moduleCount: 60, excluded_session_only: 3,
+    total: 850, generated: 841, moduleCount: 60, excluded_session_only: 3, permissions: { manual: 0 },
     delegated_to_specialized_tool: 3, unsupported_ws: 3, coveragePercent: 100, nonSessionPercent: 99.65,
   });
   expect(byKey.has('GET /core/script/run')).toBe(false);

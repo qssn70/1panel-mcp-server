@@ -146,7 +146,7 @@ it('只读全局和只读面板可批量查询，仍拒绝越权写入', async (
   await deps.panelManager.close();
 });
 
-it('混合模式逐台校验，包含维护面板按命令、保护标记和可选批量规则审批', async () => {
+it('混合模式逐台校验，手动模式优先于维护和管理员，维护模式按命令和批量规则审批', async () => {
   const { deps } = setup();
   const terminalExec = vi.fn(async () => ({ exitCode: 0, durationMs: 1, timedOut: false, truncated: false, output: 'ok' }));
   const dispatcher = new ToolDispatcher({ ...deps, terminalExec });
@@ -163,10 +163,18 @@ it('混合模式逐台校验，包含维护面板按命令、保护标记和可�
   expect((await call('uptime', { require_approval: true })).text).toContain('等待用户审批');
   rules.dangerous_command_patterns = ['^uptime$'];
   expect((await call('uptime')).text).toContain('配置的高危命令');
-  second.protected = true;
-  expect((await call('ls')).text).toContain('受保护');
-  rules.require_for_protected_panels = false;
-  expect((await call('ls')).isError).toBe(false);
+  second.max_permission = 'manual';
+  rules.enabled = false;
+  const pending = await call('ls');
+  expect(pending.text).toContain('手动批准模式写操作');
+  expect(terminalExec).toHaveBeenCalledTimes(6);
+  const approval_id = pending.text.match(/apr_\w+/)?.[0];
+  expect((await call('ls', { approval_id, confirm_approved: true })).isError).toBe(false);
+  deps.config.panels[0]!.max_permission = 'maintenance';
+  expect((await call('ls')).text).toContain('手动批准模式写操作');
+  deps.config.panels[0]!.max_permission = 'admin';
+  second.max_permission = 'maintenance';
+  rules.enabled = true;
   rules.require_for_batch_writes = true;
   expect((await call('ls')).text).toContain('批量写操作');
   expect(terminalExec).toHaveBeenCalledTimes(8);
@@ -174,7 +182,6 @@ it('混合模式逐台校验，包含维护面板按命令、保护标记和可�
   expect((await call('reboot', { require_approval: true })).isError).toBe(false);
   rules.enabled = true;
   second.max_permission = 'admin';
-  rules.require_for_protected_panels = true;
   expect((await call('reboot', { require_approval: true })).isError).toBe(false);
   expect(terminalExec).toHaveBeenCalledTimes(12);
   await deps.panelManager.close();

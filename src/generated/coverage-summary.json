@@ -14,6 +14,7 @@
   "moduleCount": 60,
   "permissions": {
     "readonly": 376,
+    "manual": 0,
     "maintenance": 286,
     "admin": 179
   },

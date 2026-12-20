@@ -17,12 +17,12 @@
 
 | 对比维度 | 1Panel MCP Server（本项目） | 官方 `1Panel-dev/mcp-1panel` |
 | --- | --- | --- |
-| **多台独立社区版管理** | 原生支持单实例同时纳管多台独立 1Panel 社区版，按面板独立配置密钥、签名版本、并发上限、熔断器、受保护标记（`protected`）、标签（`tags`）、单面板权限上限与自定义 CA | 面向单台 1Panel 实例配置 |
+| **多台独立社区版管理** | 原生支持单实例同时纳管多台独立 1Panel 社区版，按面板独立配置密钥、签名版本、并发上限、熔断器、标签（`tags`）、单面板权限上限与自定义 CA | 面向单台 1Panel 实例配置 |
 | **API 与工具覆盖率** | **861 个 MCP 工具**：基于 1Panel v2.6.1 规范自动生成 **841/841（100%）** 可用 HTTP API 工具（60 个模块），另含 11 个终端工具、3 个批量工具与 6 个内置管理安全工具 | 精选约 21 个常用基础工具（网站、容器、数据库、证书等核心操作） |
 | **终端与 WS `4410` 续租** | 11 个专用终端工具，支持本机、面板保存的 SSH 主机、普通容器与应用终端（数据库/Redis/Ollama），支持交互会话与长耗时后台任务，自动处理每 60 秒 WS `4410` 鉴权无损续租 | 无专用交互终端与后台任务会话管理 |
 | **SSH 复用兜底** | 无需改动 1Panel 上游源码，在全局与面板双重显式开启时复用 1Panel 已保存主机凭据通过 `ssh2` 直连兜底，且绝不向模型暴露密码/私钥 | 无 |
 | **跨面板批量运维** | 内置 `batch_health_check`、`batch_api_call`、`batch_terminal_exec`，支持按 `panel_id`、`panel_ids`、`tags` 或单面板 `host_ids` 并发调度 | 无 |
-| **安全治理、两阶段审批与脱敏** | 三级权限（`readonly`/`maintenance`/`admin`）、两阶段高危审批（参数 SHA-256 哈希防篡改、TTL 过期、一次性核销）、幂等防重放、写操作禁止自动重试、多面板强制显式目标、全链路脱敏与 JSONL 审计日志 | 基础 API 密钥调用转发 |
+| **安全治理、两阶段审批与脱敏** | 四档权限（`readonly`/`manual`/`maintenance`/`admin`）、两阶段审批（参数 SHA-256 哈希防篡改、TTL 过期、一次性核销）、幂等防重放、写操作禁止自动重试、多面板强制显式目标、全链路脱敏与 JSONL 审计日志 | 基础 API 密钥调用转发 |
 | **Hermes Tool Search 与移动端优化** | 全部工具名 `<= 40` 字符且无冗余 `1panel_` 前缀，提供简体中文摘要 + `_meta["anthropic/searchHint"]` 英文运维同义词，默认 `1800` 字符微信友好结构化裁剪 | 通用英文工具描述，无针对 Tool Search 与 IM 屏宽的专项优化 |
 
 ---
@@ -62,14 +62,15 @@ flowchart LR
 | 模式 | 可见工具 | 执行方式 |
 | --- | ---: | --- |
 | `readonly`（默认只读） | 386 | 仅允许查询，拒绝写入和终端命令。 |
+| `manual`（手动批准） | 861 | 查询直接执行。所有写入、终端命令和显式申请审批的调用须先获用户批准，即使 `security.approval.enabled: false`。 |
 | `maintenance`（维护 / Auto Mode） | 861 | 常规写入、安全命令直接执行。高危操作先申请用户审批，批准后携原业务参数和审批编号重试。 |
-| `admin`（管理员 / Full Access） | 861 | 允许所有已启用操作，免审批，包括受保护面板、批量写入、灾难命令和模型标记的高风险操作。 |
+| `admin`（管理员 / Full Access） | 861 | 允许所有已启用操作，免审批，包括批量写入、灾难命令和模型标记的高风险操作。 |
 
-维护模式下，普通 `rm`、`dd` 由模型结合目标判断，高危时传 `require_approval: true` 并用 `risk_reason` 说明原因。服务端独立检查灾难命令、自定义正则、删除等高危 API 和受保护面板写入。默认情况下，未受保护面板上的容器重启、批量 `uptime` 可直接执行。批量写入含只读面板则整批拒绝，含维护面板则整批按维护模式判断。
+批量写入按 `readonly < manual < maintenance < admin` 取所有目标中最严格的模式。只要含只读目标就拒绝整批写入。生产面板设为 `manual` 后，即使和管理员面板一起执行 `uptime`，也要先取得整批批准。
 
-**升级提醒** 如需为生产面板保留审批，请将其上限设为 `maintenance`，并保持 `security.approval.enabled: true`。旧 YAML 中显式配置的正则和 `require_for_batch_writes: true` 仍生效。详见[配置参考](docs/configuration.md)和[审批规则](docs/security.md)。
+维护模式默认放行容器重启、批量 `uptime` 等常规操作。模型结合目标判断普通 `rm`、`dd` 的风险，高危时传 `require_approval: true` 和 `risk_reason`。服务端独立检查灾难命令、自定义正则和删除等高危 API。详见[审批规则](docs/security.md)和[升级迁移说明](CHANGELOG.md#unreleased)。
 
-[841 个生成 API 的静态分布](docs/api-coverage.md)为只读 376、维护 286、管理员 179，风险为低 376、中 286、高 155、极高 24。
+[841 个生成 API 的静态分布](docs/api-coverage.md)为只读 376、手动批准 0、维护 286、管理员 179，风险为低 376、中 286、高 155、极高 24。
 
 ## 仓库目录结构
 
@@ -79,8 +80,8 @@ flowchart LR
 ├── specs/                      # 1Panel v2.6.1 上游 OpenAPI 快照、overlay.yaml 规则修正层与 i18n-zh.yaml 中文词典
 ├── scripts/                    # spec:fetch/diff/generate/coverage 同步生成脚本与 build-multiarch.sh 多架构构建脚本
 ├── docs/                       # 配置参考、Hermes 微信指南、安全与排错、API 同步维护与自动生成的覆盖率明细
-├── examples/                   # Hermes Agent（stdio / Streamable HTTP）接入片段与 3 面板实战配置样例
-├── tests/                      # 单元测试（tests/unit）与集成/端到端测试（tests/integration），共 12 文件 123 用例
+├── examples/                   # Hermes Agent（stdio / Streamable HTTP）接入片段与 4 面板实战配置样例
+├── tests/                      # 单元测试（tests/unit）与集成/端到端测试（tests/integration），共 12 个文件、136 个用例
 ├── .github/                    # CI 工作流、Docker 多架构构建与 GHCR 发布、Issue/PR 模板与 Dependabot 配置
 ├── config.example.yaml         # 双面板标准配置模板
 ├── .env.example                # 环境变量占位符示例（供本地与 Docker Compose 使用）
@@ -207,7 +208,7 @@ node dist/index.js --config config.yaml --transport http --host 127.0.0.1 --port
 
 - **本地子进程（`stdio`）模板**：[examples/hermes-stdio.yaml](examples/hermes-stdio.yaml)
 - **远程服务（`Streamable HTTP`）模板**：[examples/hermes-streamable-http.yaml](examples/hermes-streamable-http.yaml)
-- **3 面板权限分级模板**（生产只读 / 业务维护 / 测试全权限）：[examples/config.multi-panel.yaml](examples/config.multi-panel.yaml)
+- **4 面板权限分级模板**（生产手动批准 / 业务维护 / 测试全权限 / 审计只读）：[examples/config.multi-panel.yaml](examples/config.multi-panel.yaml)
 - **完整接入说明、Tool Search 适配原理与微信运维对话示例**：[docs/hermes-weixin-guide.md](docs/hermes-weixin-guide.md)
 
 ---
@@ -218,7 +219,7 @@ node dist/index.js --config config.yaml --transport http --host 127.0.0.1 --port
 | --- | --- |
 | [配置参考](docs/configuration.md) | YAML 全字段定义、默认值、`${ENV_VAR}` 注入规则、多面板与工具权限/模块裁剪、CLI 覆盖说明。 |
 | [Hermes Agent 与微信运维指南](docs/hermes-weixin-guide.md) | `stdio` 与 `Streamable HTTP` 接入配置、并发参数要求、Tool Search 适配原理与微信日常运维示例。 |
-| [安全机制与排错指南](docs/security.md) | 三级权限模型、高危两阶段审批与微信快捷确认信任边界、敏感信息脱敏、幂等防重放、跨服保护与排错。 |
+| [安全机制与排错指南](docs/security.md) | 四档权限模型、两阶段审批与微信快捷确认信任边界、敏感信息脱敏、幂等防重放、跨服保护与排错。 |
 | [API 同步与覆盖率维护](docs/api-sync-and-coverage.md) | `spec:fetch` / `spec:diff` / `spec:generate` / `spec:coverage` 流水线与 `overlay.yaml` / `i18n-zh.yaml` 维护规范。 |
 | [1Panel v2 API 覆盖率明细](docs/api-coverage.md) | 自动生成的 60 个模块、850 个上游操作覆盖情况、特殊请求映射清单与权限/风险分布统计。 |
 | [贡献指南](CONTRIBUTING.md) | 开发环境、代码结构、Conventional Commits、上游规范同步流程与本地验证清单。 |
@@ -245,7 +246,7 @@ node dist/index.js --config config.yaml --transport http --host 127.0.0.1 --port
 
 ### 实机验证状态与尚未实测项
 
-- **自动化测试**：运行 `pnpm test` 可验证三级模式、MCP 协议、1Panel v2 签名（MD5 / HMAC-SHA256）、经典与 v2.6+ 终端协议及 `4410` 续租、SSH 兜底、两阶段审批、幂等与 CLI。
+- **自动化测试**：运行 `pnpm test` 可验证四档模式、MCP 协议、1Panel v2 签名（MD5 / HMAC-SHA256）、经典与 v2.6+ 终端协议及 `4410` 续租、SSH 兜底、两阶段审批、幂等与 CLI。
 - **已完成真机实测**：
   - **Docker 预构建多架构镜像与 Compose 容器运行**：已完成 GitHub Actions `linux/amd64` + `linux/arm64` 构建发布，并在真实 Linux 宿主机实测通过 GHCR 拉取、`docker compose up -d` 启动、`HEALTHCHECK` 转 `healthy`、只读挂载 `config.yaml` 与 `/app/logs/audit.jsonl` 命名卷写入（零密钥泄露）。
   - **真实 1Panel v2（`v2.1.13` 与 `v2.6.1` 双代版本）全链路**：

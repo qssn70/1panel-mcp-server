@@ -8,7 +8,7 @@ import type { ToolDefinition } from '../../src/types/tool.js';
 import { MultiPanelManager } from '../../src/panel/manager.js';
 import {
   ApprovalStore, AuditLog, IdempotencyStore, Redactor, checkPanelPermission, commandRisk,
-  hashArgs, isToolEnabled, operationRisk, protectedRisk, resolveBatch, resolveSingle,
+  hashArgs, isToolEnabled, operationRisk, resolveBatch, resolveSingle,
 } from '../../src/security/index.js';
 import toolsCatalog from '../../src/generated/tools-catalog.js';
 import { Logger } from '../../src/utils/logger.js';
@@ -20,7 +20,7 @@ import { executeHttp } from '../../src/server/http-executor.js';
 
 const base = { url: 'http://127.0.0.1', api_key: 'secret-123' };
 const config = configSchema.parse({ panels: [
-  { ...base, id: 'east', name: '东区', protected: true, default: true },
+  { ...base, id: 'east', name: '东区', default: true },
   { ...base, id: 'west', name: '西区', max_permission: 'readonly' },
 ] });
 const tool: ToolDefinition = {
@@ -28,8 +28,14 @@ const tool: ToolDefinition = {
   permission: 'maintenance', riskLevel: 'medium', isWrite: true, requiresPanel: true, inputSchema: {},
 };
 
-it('三级权限、模块和工具名单取交集，禁用规则优先', () => {
+it('四档权限、模块和工具名单取交集，禁用规则优先', () => {
+  expect(permissions).toEqual(['readonly', 'manual', 'maintenance', 'admin']);
   for (const max_permission of permissions) {
+    for (const limit of permissions) {
+      const panel = { ...config.panels[0]!, max_permission: limit };
+      expect(checkPanelPermission('readonly', { max_permission }, panel))
+        .toBe(permissions[Math.min(permissions.indexOf(max_permission), permissions.indexOf(limit))]);
+    }
     for (const permission of permissions) {
       for (const isWrite of [true, false]) {
         expect(isToolEnabled({ ...tool, permission, isWrite }, { max_permission }))
@@ -74,9 +80,6 @@ it('多面板写入不得隐式使用默认面板，批量筛选拒绝部分未�
   expect(() => resolveBatch(config.panels, ['east', 'none'])).toThrow('不存在');
   expect(() => resolveBatch(config.panels, [])).toThrow('为空');
   expect(() => resolveBatch(config.panels, undefined, ['none'])).toThrow('为空');
-  expect(protectedRisk(config.panels, true, true)).toMatch('受保护');
-  expect(protectedRisk(config.panels, false, true)).toBeUndefined();
-  expect(protectedRisk(config.panels, true, false)).toBeUndefined();
 });
 
 it('命令与交互输入均匹配内置和自定义风险规则', () => {
@@ -110,7 +113,7 @@ it('命令与交互输入均匹配内置和自定义风险规则', () => {
 });
 
 const op = { toolName: 'file_edit', panelIds: ['east'], args: { nested: { z: 1, a: [1, 2] } } };
-const pending = { ...op, riskLevel: 'high' as const, reason: '写入受保护面板' };
+const pending = { ...op, riskLevel: 'high' as const, reason: '手动批准模式写操作' };
 
 it('审批绑定原始参数、工具和目标，只允许明确批准后消费一次', () => {
   let now = 0;
@@ -230,8 +233,8 @@ it('去掉排版空白即可容纳的 JSON 不丢字段', () => {
   expect(JSON.parse(result.text)).toEqual(data);
 });
 
-it('维护权限可批准写入；熔断前置失败不缓存，重新审批后成功或结果未知均防重', async () => {
-  const cfg = configSchema.parse({ panels: [config.panels[0]], tools: { max_permission: 'maintenance' },
+it('手动模式可批准写入；熔断前置失败不缓存，重新审批后成功或结果未知均防重', async () => {
+  const cfg = configSchema.parse({ panels: [config.panels[0]], tools: { max_permission: 'manual' },
     security: { audit: { enabled: false } } });
   const panelManager = new MultiPanelManager(cfg.panels);
   const adapter = panelManager.resolvePanel('east', { isWrite: true });

@@ -6,8 +6,8 @@ import type { ToolDefinition } from '../types/tool.js';
 type Rules = AppConfig['tools'];
 
 function allows(mode: PermissionLevel, level: PermissionLevel, isWrite: boolean) {
-  return permissions.includes(level) && (mode === 'maintenance' || mode === 'admin' ||
-    (mode === 'readonly' && level === 'readonly' && isWrite === false));
+  return permissions.includes(mode) && permissions.includes(level) &&
+    (mode !== 'readonly' || (level === 'readonly' && isWrite === false));
 }
 
 export function isToolEnabled(tool: ToolDefinition, rules: Rules): boolean {

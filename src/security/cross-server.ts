@@ -23,7 +23,3 @@ export function resolveBatch(panels: readonly PanelConfig[], ids?: readonly stri
   if (!targets.length) throw new Error('目标集合为空，请检查 panel_ids 和 tags');
   return targets;
 }
-
-export function protectedRisk(panels: readonly PanelConfig[], isWrite: boolean, required: boolean) {
-  return required && isWrite && panels.some(p => p.protected) ? '写入受保护面板' : undefined;
-}

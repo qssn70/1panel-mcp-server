@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import type { TerminalOutput } from './output.js';
 
-export const commandGuidance = ' 维护模式下安全查询命令直接执行。请结合参数和目标评估 rm、dd 等命令，确有高危风险时设 require_approval: true 并填写 risk_reason 申请用户审批。';
+export const commandGuidance = ' 手动模式下命令执行均需审批，维护模式下安全查询命令直接执行。请结合参数和目标评估 rm、dd 等命令，确有高危风险时设 require_approval: true 并填写 risk_reason 申请用户审批。';
 
 /** 仅在独立行匹配开始标记，排除 PTY 回显。保留可能跨帧的标记前缀。 */
 export class CommandStream {

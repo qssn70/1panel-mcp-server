@@ -94,7 +94,12 @@ mcp_servers:
 
 ## 三、微信渠道日常运维实战示例
 
-以下示例展示了通过微信与 Hermes Agent 协作管理多台独立 1Panel 社区版 VPS 时的典型工具调用链路与交互方式。
+以下示例采用[四面板配置](../examples/config.multi-panel.yaml)。按 `readonly < manual < maintenance < admin` 取全局和目标面板的较低权限，批量写入按最严格的目标统一处理。
+
+- `readonly` 仅允许查询，写入直接拒绝。
+- `manual` 对所有写入和显式申请审批的调用要求用户批准，关闭维护审批也不例外。查询与审批单管理默认直接执行。
+- `maintenance` 默认放行常规操作，遇到高危请求先向用户申请。
+- `admin` 对已启用操作免审批。
 
 ### 场景 1：跨 VPS 批量巡检
 
@@ -133,7 +138,7 @@ Hermes Agent 依次或并发调用只读工具（无需审批）：
    }
    ```
 2. **首次发起写操作**（触发审批门禁）：
-   这里假设 `production` 的生效模式为 `maintenance`，已设置 `protected: true` 并开启默认审批。`docker_operate` 的 `restart` 属于常规动作，本次因写入受保护面板而申请审批。
+   `production` 使用 `manual`，重启容器也必须先取得用户批准。相同的 `restart` 在 `business` 的维护模式下默认直接执行。
    ```json
    {
      "panel_id": "production",
@@ -146,7 +151,7 @@ Hermes Agent 依次或并发调用只读工具（无需审批）：
    ```text
    等待用户审批，未执行。approval_id=apr_9f3c2a1b4e7d
    工具 docker_operate，目标面板 production
-   风险 high，写入受保护面板
+   风险 high，手动批准模式写操作
    过期时间 2026-12-19T11:05:00.000Z
    请向用户展示审批详情。仅在用户明确回复同意后，携带原参数、approval_id 和 confirm_approved: true 重试，或调用 approval_approve 后携带原参数及 approval_id 重试。禁止自行批准。
    ```
@@ -169,7 +174,7 @@ Hermes Agent 依次或并发调用只读工具（无需审批）：
 
 适合数据库备份、镜像构建、批量拉取或大目录清理等超过单次 30 秒超时的命令。相比阻塞等待的 `terminal_exec`，推荐使用后台任务工具：
 
-1. **启动后台任务**（维护模式按风险审批，管理员模式免审批）。遇到 `rm`、`dd` 等命令请评估实际影响，确有风险时传 `require_approval: true` 和中文 `risk_reason`。
+1. **启动后台任务**（手动模式每次审批，维护模式按风险审批，管理员模式免审批）。遇到 `rm`、`dd` 等命令请评估实际影响，确有风险时传 `require_approval: true` 和中文 `risk_reason`。
    调用 `terminal_task_start`（默认后台超时 24 小时，不受交互会话 30 分钟空闲回收影响，期间自动完成 WS `4410` 无损续租）：
    ```json
    {
@@ -191,7 +196,7 @@ Hermes Agent 依次或并发调用只读工具（无需审批）：
    }
    ```
    响应会返回增量文本、新的 `cursor`、`hasMore`、`truncated`（若产出超过 256 KiB 环形缓冲区旧数据会被覆盖）以及 `status`（`running` / `completed` / `failed` / `cancelled` / `timed_out`）和 `exitCode`。下次查询只需把新的 `cursor` 传回即可接着看新日志，不会重复刷屏。
-3. **中途取消任务**（维护或管理员模式）
+3. **中途取消任务**（手动批准、维护或管理员模式）
    若发现异常，可调用 `terminal_task_cancel` 向终端发送 `Ctrl+C` 并关闭会话：
    ```json
    {

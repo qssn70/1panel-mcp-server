@@ -27,11 +27,11 @@ server:
 # 5. 未安装 1Panel、但已添加到某台 1Panel「主机/终端」中的远程 SSH 服务器无需写在此处，
 #    直接调用 `terminal_ssh_hosts` 获取 `host_id` 即可复用 SSH 连接管理。
 # 6. 除 `id`、`name`、`url`、`api_key` 四项必填外，其余字段均可省略以使用默认值。
-#    更多 3 面板分级权限示例见 examples/config.multi-panel.yaml。
+#    更多 4 面板分级权限示例见 examples/config.multi-panel.yaml。
 # ==============================================================================
 panels:
   # 默认签名 md5 兼容全系列 1Panel v2。v2.6 及以上面板可单独切换为 hmac-sha256。
-  # 第 1 台服务器示例：生产面板（受保护，写操作需人工审批，权限上限 maintenance）
+  # 第 1 台服务器示例：生产面板（上限 manual，全局允许写入时每次写入均需审批）
   - id: production
     name: 生产站点
     url: https://prod.example.invalid:8090    # 仅填写面板地址，不附带登录安全入口。
@@ -40,9 +40,8 @@ panels:
     # key_id: "2"              # 使用独立密钥时，按面板显示的密钥编号填写字符串。
     signature_version: md5
     default: false
-    protected: true            # 开启受保护面板的写入审批。
     tags: [production, web]    # 批量操作可按标签选择目标。
-    max_permission: maintenance # 面板级上限与全局权限取较低者。
+    max_permission: manual      # 面板级上限与全局权限取较低者。
     timeout_ms: 15000           # 单次 API 请求超时，单位为毫秒。
     max_concurrency: 4          # 本面板的并发请求上限。
     tls:
@@ -61,7 +60,6 @@ panels:
     api_key: "${STAGING_API_KEY}"
     signature_version: md5
     default: true
-    protected: false
     tags: [staging, web]
     max_permission: admin
     timeout_ms: 15000
@@ -78,15 +76,15 @@ panels:
   #   name: 香港业务机 01
   #   url: https://hk01.example.invalid:8090    # 面板地址，不含登录安全入口
   #   api_key: "${VPS_HK_01_API_KEY}"           # 在 .env 中对应新增 VPS_HK_01_API_KEY=...
-  #   protected: true                           # 生产机建议开启写入审批保护
   #   tags: [production, hk, web]               # 便于批量运维按标签筛选
-  #   max_permission: maintenance               # 可选：限制该面板权限（readonly/maintenance/admin）
+  #   max_permission: maintenance               # 可选：限制该面板权限（readonly/manual/maintenance/admin）
 
 tools:
   # readonly（默认只读）仅允许查询，禁止写入和执行终端命令。
+  # manual（手动批准）查询直接执行，所有写入和终端命令必须先审批，关闭维护审批也不例外。
   # maintenance（维护 / Auto Mode）开放全部工具，常规操作和安全命令默认放行，高危操作需审批。
-  # admin（管理员 / Full Access）允许一切已启用的操作，含受保护面板和批量写入，免审批。
-  # 执行时取全局与面板上限中较低者。所有模式均遵守模块和工具名单。
+  # admin（管理员 / Full Access）允许一切已启用的操作，含批量写入，免审批。
+  # readonly < manual < maintenance < admin，执行时取全局与目标面板的最低上限。所有模式均遵守模块和工具名单。
   max_permission: readonly
   # 未指定白名单时允许所有模块。启用白名单时也要列出需要的面板、审批、审计等模块。
   # enabled_modules: [panel, approval, audit, dashboard, docker, website, terminal, batch]
@@ -100,7 +98,6 @@ security:
     enabled: true               # 维护模式高风险操作先生成审批单，用户明确同意后才可批准并携原参数重试。
     ttl_seconds: 300            # 审批单有效期，单位为秒。
     require_for_admin_writes: true  # 兼容旧配置，维护模式按实际风险审批。
-    require_for_protected_panels: true  # 维护模式下受保护面板的所有写入均需审批。
     require_for_batch_writes: false  # 设为 true 会让维护模式下的批量写入和批量终端全部申请审批。
     # 维护模式内置灾难命令兜底。普通 rm、dd 由模型结合上下文判断，高危时传 require_approval 和 risk_reason。
     dangerous_command_patterns: []  # 如需额外强制审批，可将此行替换为下方示例。

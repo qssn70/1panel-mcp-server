@@ -1,14 +1,11 @@
-# 3 台独立 1Panel v2 社区版多面板实战配置样例
-#
-# 角色分级策略（实际执行权限 = min(tools.max_permission, panel.max_permission)）：
-#   1. production（生产受保护只读）：protected: true，max_permission: readonly，仅允许监控、查日志与排障，彻底禁止任何写操作
-#   2. business（业务维护面板）：protected: true，max_permission: maintenance，开放已启用的工具且所有写操作均需人工审批
-#   3. staging（测试全权限面板）：default: true，protected: false，max_permission: admin，作为默认查询目标，管理与终端操作免审批
+# 4 台独立 1Panel v2 社区版面板的分级配置
+# production 每次写入须批准，business 按风险审批，staging 免审批，audit 只读。
 #
 # 所需环境变量：
 #   - PANEL_API_KEY     （production 面板密钥）
 #   - BIZ_API_KEY       （business 面板密钥）
 #   - STAGING_API_KEY   （staging 面板密钥）
+#   - AUDIT_API_KEY     （audit 面板密钥）
 #   - MCP_AUTH_TOKEN    （HTTP 模式 Bearer 令牌；纯 stdio 模式可删除 auth_token 并将 allow_remote_http 设为 false）
 #
 # 校验命令（不连接面板，仅校验配置语法与字段）：
@@ -26,7 +23,7 @@ server:
 
 panels:
   # 默认签名 md5 兼容全系列 1Panel v2。v2.6 及以上面板可单独切换为 hmac-sha256。
-  # 1. 生产面板：受保护 + 只读上限，防止任何 AI 误写生产资源
+  # 1. 生产面板采用手动批准模式，每次写入都要先取得用户同意。
   - id: production
     name: 生产核心节点
     url: https://prod.example.invalid:8090
@@ -34,9 +31,8 @@ panels:
     api_key: "${PANEL_API_KEY}"
     signature_version: md5
     default: false
-    protected: true
     tags: [production, critical, web]
-    max_permission: readonly
+    max_permission: manual
     timeout_ms: 15000
     max_concurrency: 4
     tls:
@@ -48,7 +44,7 @@ panels:
       default_port: 22
       connect_timeout_ms: 10000
 
-  # 2. 业务面板：受保护 + 维护上限，可做网站/服务启停与备份，且每次写入均需审批
+  # 2. 日常业务面板采用维护模式，常规启停与备份可直接执行。
   - id: business
     name: 业务应用节点
     url: https://biz.example.invalid:8090
@@ -58,7 +54,6 @@ panels:
     # key_id: "2"
     signature_version: md5
     default: false
-    protected: true
     tags: [business, app, web]
     max_permission: maintenance
     timeout_ms: 15000
@@ -70,7 +65,7 @@ panels:
       default_port: 22
       connect_timeout_ms: 10000
 
-  # 3. 测试面板：默认只读路由目标 + 完整管理员权限，可用于日常演练与终端排障
+  # 3. 测试面板采用管理员模式，免审批并作为默认查询目标。
   - id: staging
     name: 测试演练节点
     url: https://staging.example.invalid:8090
@@ -78,7 +73,6 @@ panels:
     api_key: "${STAGING_API_KEY}"
     signature_version: md5
     default: true
-    protected: false
     tags: [staging, lab, web]
     max_permission: admin
     timeout_ms: 15000
@@ -90,11 +84,20 @@ panels:
       default_port: 22
       connect_timeout_ms: 10000
 
+  # 4. 审计面板只允许查询，任何写入都会被拒绝。
+  - id: audit
+    name: 审计节点
+    url: https://audit.example.invalid:8090
+    api_key: "${AUDIT_API_KEY}"
+    tags: [audit]
+    max_permission: readonly
+
 tools:
   # readonly（默认只读）仅允许查询，禁止写入和执行终端命令。
+  # manual（手动批准）查询直接执行，所有写入和终端命令必须先审批，关闭维护审批也不例外。
   # maintenance（维护 / Auto Mode）开放全部工具，常规操作和安全命令默认放行，高危操作需审批。
-  # admin（管理员 / Full Access）允许一切已启用的操作，含受保护面板和批量写入，免审批。
-  # 执行时取全局与面板上限中较低者。所有模式均遵守模块和工具名单。
+  # admin（管理员 / Full Access）允许一切已启用的操作，含批量写入，免审批。
+  # readonly < manual < maintenance < admin，执行时取全局与目标面板的最低上限。所有模式均遵守模块和工具名单。
   max_permission: admin
   # 可按需关闭不使用的重型模块（如 ai、vm）以减少约 142 个工具，进一步提升 Tool Search 精度：
   disabled_modules: [ai, vm]
@@ -103,10 +106,9 @@ tools:
 
 security:
   approval:
-    enabled: true
+    enabled: true  # 仅控制维护模式。手动模式下写入始终需要批准。
     ttl_seconds: 300
     require_for_admin_writes: true  # 兼容旧配置，维护模式按实际风险审批。
-    require_for_protected_panels: true  # 维护模式下受保护面板的所有写入均需审批。
     require_for_batch_writes: false  # 设为 true 会让维护模式下的批量写入和批量终端全部申请审批。
     # 维护模式内置灾难命令兜底。普通 rm、dd 由模型结合上下文判断，高危时传 require_approval 和 risk_reason。
     dangerous_command_patterns: []  # 如需额外强制审批，可将此行替换为下方示例。

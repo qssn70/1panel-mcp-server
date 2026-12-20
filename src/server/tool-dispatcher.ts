@@ -8,7 +8,7 @@ import type { ToolDefinition, ToolHandler } from '../types/tool.js';
 import type { Logger } from '../utils/logger.js';
 import {
   ApprovalStore, AuditLog, IdempotencyStore, checkPanelPermission, commandFields, commandRisk,
-  controlKeys, isToolEnabled, operationRisk, protectedRisk, resolveSingle, type Redactor,
+  controlKeys, isToolEnabled, operationRisk, resolveSingle, type Redactor,
 } from '../security/index.js';
 import { batchPanels, batchTools, executeBatch, type BatchArgs, type BatchTerminalExecutor } from '../batch/tools.js';
 import { builtinHandlers, builtinTools } from './builtin-tools.js';
@@ -44,16 +44,20 @@ interface Plan {
 const stringId = { type: 'string', minLength: 1, pattern: '\\S' };
 const controls = {
   approval_id: stringId, idempotency_key: stringId,
-  require_approval: { type: 'boolean', description: '维护模式（Auto Mode）下由模型自主评估：对 rm、dd、chmod、kill 等视参数与目标可能高危的命令或操作，若判断确实存在破坏性/不可逆风险则设为 true 向用户申请审批' },
+  require_approval: { type: 'boolean', description: '手动模式写入必审，查询可设为 true 申请审批。维护模式下按目标与参数评估 rm、dd、chmod、kill 等操作，确有风险时设为 true' },
   risk_reason: { type: 'string', minLength: 1, description: '当 require_approval 为 true 时填写的简明中文风险说明，将直接展示给用户审阅' },
   confirm_approved: { type: 'boolean', description: '仅在用户明确同意本次审批后传 true' },
 };
 
-function advertised(tool: ToolDefinition): Tool {
+const approvalActions = new Set(['approval_approve', 'approval_reject']);
+
+function advertised(tool: ToolDefinition, manualAvailable: boolean): Tool {
   if (!/^[a-zA-Z][a-zA-Z0-9_.-]{0,39}$/.test(tool.name)) throw new Error('工具名无效 ' + tool.name);
   const properties = tool.inputSchema.properties as Args | undefined;
-  const gated = tool.isWrite || ['high', 'critical'].includes(tool.riskLevel) ||
-    tool.name === 'batch_api_call' || commandFields.some(key => properties?.[key]);
+  // 手动模式允许查询主动申请审批。批准和拒绝工具使用自身的 approval_id，不能递归审批。
+  const gated = !approvalActions.has(tool.name) && (manualAvailable || tool.isWrite ||
+    ['high', 'critical'].includes(tool.riskLevel) || tool.name === 'batch_api_call' ||
+    commandFields.some(key => properties?.[key]));
   const description = tool.description.trim().replace('。', '.');
   const first = description.split('.')[0]!;
   const summary = /[\u3400-\u9fff]/.test(first) ? first : '调用面板工具 ' + tool.name;
@@ -103,6 +107,8 @@ export class ToolDispatcher {
     this.handlers = builtinHandlers(panelManager, this.approvals, this.audit);
     for (const tool of generatedTools) this.generated.add(tool.name);
     const names = new Set<string>();
+    const manualAvailable = config.tools.max_permission === 'manual' ||
+      (config.tools.max_permission !== 'readonly' && config.panels.some(p => p.max_permission === 'manual'));
     for (const tool of [...builtinTools, ...batchTools, ...generatedTools, ...(extraTools?.definitions ?? [])]) {
       if (names.has(tool.name)) throw new Error('工具名重复 ' + tool.name);
       names.add(tool.name);
@@ -112,7 +118,7 @@ export class ToolDispatcher {
         if (!handler) throw new Error('缺少工具处理器 ' + tool.name);
         this.handlers.set(tool.name, handler);
       }
-      const descriptor = advertised(tool);
+      const descriptor = advertised(tool, manualAvailable);
       this.enabled.set(tool.name, tool);
       this.schemas.set(tool.name, descriptor.inputSchema);
       this.tools.push(descriptor);
@@ -162,25 +168,27 @@ export class ToolDispatcher {
     }
     if (batch) panels = batchPanels(config, batchArgs, entry.isWrite);
     entry.panelIds = panels.map(p => p.id);
-    let maintenance = panels.length === 0 && config.tools.max_permission === 'maintenance';
-    for (const panel of panels) {
+    // 逐台校验后再决定整批审批，任一只读目标都会在写入前拒绝整批。
+    const modes = panels.map(panel => {
       const mode = checkPanelPermission(entry.permission, config.tools, panel, entry.isWrite);
-      if (mode === 'maintenance') maintenance = true;
       if (target !== tool) this.validate(target.name, { ...params, panel_id: panel.id });
-    }
+      return mode;
+    });
     if (name === 'batch_terminal_exec' && !terminalExec) throw new Error('尚未接入终端执行器 terminalExec');
     entry.riskLevel = operationRisk(target, params);
-    const approvalEnabled = maintenance && rules.enabled !== false;
+    const scoped = !panels.length || name === 'panel_list' ? [config.tools.max_permission] : modes;
+    const manual = scoped.includes('manual');
+    const approvalEnabled = manual || (scoped.includes('maintenance') && rules.enabled !== false);
     const plan = { tool, target, params, panels, batch, approvalEnabled };
-    if (!approvalEnabled) return plan;
+    if (!approvalEnabled || (manual && !entry.isWrite && args.require_approval !== true)) return plan;
 
     const terminal = target.module === 'terminal' || name === 'batch_terminal_exec';
     const reasons = [
+      manual && entry.isWrite && '手动批准模式写操作',
       args.require_approval === true && (typeof args.risk_reason === 'string'
         ? this.deps.redactor.redactText(args.risk_reason) : '模型评估为高风险操作'),
       commandRisk(params, rules.dangerous_command_patterns),
-      !terminal && ['high', 'critical'].includes(entry.riskLevel) && '高风险工具',
-      protectedRisk(panels, entry.isWrite, rules.require_for_protected_panels),
+      (manual || !terminal) && ['high', 'critical'].includes(entry.riskLevel) && '高风险工具',
       batch && entry.isWrite && rules.require_for_batch_writes && '批量写操作',
     ].filter(Boolean);
     if (!reasons.length) return plan;
@@ -246,7 +254,7 @@ export class ToolDispatcher {
           entry.outcome = 'pending';
           throw new Error(pending.summary);
         }
-        if (plan.approvalEnabled && approvalId && !['approval_approve', 'approval_reject'].includes(name)) {
+        if (plan.approvalEnabled && approvalId && !approvalActions.has(name)) {
           this.approvals.verifyAndConsume(approvalId, op);
         }
         entry.outcome = 'error';

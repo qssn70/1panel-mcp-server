@@ -1,4 +1,4 @@
-export const permissions = ['readonly', 'maintenance', 'admin'] as const;
+export const permissions = ['readonly', 'manual', 'maintenance', 'admin'] as const;
 export type PermissionLevel = typeof permissions[number];
 export type RiskLevel = 'low' | 'medium' | 'high' | 'critical';
 export type ApprovalStatus = 'pending' | 'approved' | 'rejected' | 'expired' | 'consumed' | 'cancelled';

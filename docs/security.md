@@ -4,40 +4,42 @@
 
 ---
 
-## 一、三级权限模型
+## 一、四档权限模型
 
 全局 `tools.max_permission` 决定工具可见性。未配置模块或工具过滤时，各模式的行为如下。
 
 | 模式 | 可见工具 | 执行规则 |
 | --- | ---: | --- |
 | `readonly`（默认只读） | 386 | 仅允许 `permission: readonly` 且 `isWrite: false` 的工具。可查终端状态，不能执行命令。批量 API 只能嵌套只读工具。 |
+| `manual`（手动批准） | 861 | 查询直接执行，所有写入与显式传入 `require_approval: true` 的请求先审批。 |
 | `maintenance`（维护 / Auto Mode） | 861 | 常规操作和安全命令默认放行，高危请求先审批。可使用删除、终端、批量和审批工具。 |
-| `admin`（管理员 / Full Access） | 861 | 所有已启用操作免审批，包括灾难命令、受保护面板写入、批量写入及模型主动申请审批的请求。 |
+| `admin`（管理员 / Full Access） | 861 | 所有已启用操作免审批，包括灾难命令、批量写入及模型主动申请审批的请求。 |
 
-`enabled_modules`、`disabled_modules`、`allow_tools` 和 `deny_tools` 在所有模式下均有效，黑名单优先。目标面板的生效模式为 `min(tools.max_permission, panel.max_permission ?? 'admin')`，顺序为 `readonly < maintenance < admin`。无目标面板的内置工具使用全局模式。
+`enabled_modules`、`disabled_modules`、`allow_tools` 和 `deny_tools` 在所有模式下均有效，黑名单优先。目标面板的生效模式为 `min(tools.max_permission, panel.max_permission ?? 'admin')`，顺序为 `readonly < manual < maintenance < admin`。无目标面板的内置工具使用全局模式。
 
-批量调用先逐台校验。只要有只读目标就拒绝整批写入。任一目标为维护模式时，对整批请求统一判定审批。全部目标均为管理员模式时直接执行。所有模式均保留显式目标、脱敏、写入零自动重试、幂等和审计机制。
+批量调用先逐台校验。只要有只读目标就拒绝整批写入。其余批次中，含手动批准目标则整批按手动模式处理，否则含维护目标则整批按维护模式判定。全部目标均为管理员模式时直接执行。所有模式均保留显式目标、脱敏、写入零自动重试、幂等和审计机制。
 
-静态标签用于风险分类和审计，维护模式可以调用带 `admin` 标签的工具。完整目录还包括 6 个内置、3 个批量和 11 个终端工具。
+静态标签用于风险分类和审计，手动和维护模式均可调用带 `admin` 标签的工具。完整目录还包括 6 个内置、3 个批量和 11 个终端工具。
 
-| 统计范围 | readonly | maintenance | admin | low | medium | high | critical |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| 841 个生成 API | 376 | 286 | 179 | 376 | 286 | 155 | 24 |
-| 全部 861 个工具 | 386 | 291 | 184 | 389 | 292 | 156 | 24 |
+| 统计范围 | readonly | manual | maintenance | admin | low | medium | high | critical |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 841 个生成 API | 376 | 0 | 286 | 179 | 376 | 286 | 155 | 24 |
+| 全部 861 个工具 | 386 | 2 | 289 | 184 | 389 | 292 | 156 | 24 |
 
 ---
 
-## 二、高风险操作两阶段审批机制
+## 二、两阶段审批机制
 
 ### 1. 触发条件
 
-仅在维护模式且 `security.approval.enabled` 为 `true`（默认）时启用审批。命中任一条件就先返回审批摘要，用户批准后再执行。
+**手动批准模式**下，所有 `isWrite: true` 的操作均需审批，包括普通 API 写入、终端命令、创建会话、发送输入、启动后台任务和批量写入。即使 `security.approval.enabled: false` 也会先返回“手动批准模式写操作”，并附上命中的灾难命令、高危接口或模型风险说明。只读查询默认直接执行，传 `require_approval: true` 时也要审批。`approval_approve` 和 `approval_reject` 直接处理指定的审批单，不产生递归审批。
+
+**维护模式**下，`security.approval.enabled` 默认为 `true`，命中以下任一条件时先返回审批摘要，用户批准后再执行。设为 `false` 只关闭维护模式的审批。
 
 - **模型判断高危**。对普通 `rm`、`dd`、`chmod`、`chown`、`kill` 等按参数、目标和可恢复性判断。确有风险时传 `require_approval: true`，可用 `risk_reason` 写明中文原因，摘要会展示脱敏后的说明。例如删除生产数据时说明“将永久删除生产业务数据”。
 - **命令命中规则**。检查 `command`、`input`、`shell`、`script`、`cmd`。内置规则见下表。自定义 `dangerous_command_patterns` 默认为 `[]`，显式配置的正则仍会独立触发审批。模型传 `false` 无法取消这些规则。
 - **高风险非终端 API**。单次或 `batch_api_call` 嵌套的 `high` / `critical` 接口需审批，包括删除、特权配置和自定义脚本。复合接口只检查其声明的 `operation` 或 `operate`。常规动作 `start`、`stop`、`restart`、`reload`、`pause`、`unpause`、`enable` 可按中风险放行。系统重启和关闭防火墙仍需审批。高危接口缺少明确的安全动作时保持原风险，`delete`、`remove`、`kill`、`destroy`、`uninstall`、`purge` 等破坏动作触发审批。
-- **写入受保护面板**。`require_for_protected_panels` 默认开启，任一目标为 `protected: true` 就需审批。终端执行也按写入处理。
-- **可选的批量写入审批**。`require_for_batch_writes` 默认关闭，显式开启后所有批量写 API 和 `batch_terminal_exec` 均需审批。默认情况下，在未受保护面板上批量执行 `uptime`、`ls`、`df -h` 直接放行。批量调用的审批字段放在顶层。
+- **可选的批量写入审批**。`require_for_batch_writes` 默认关闭，显式开启后所有批量写 API 和 `batch_terminal_exec` 均需审批。默认情况下，批量执行 `uptime`、`ls`、`df -h` 直接放行。批量调用的审批字段放在顶层。
 
 | 内置规则 | 典型目标或命令 |
 | --- | --- |
@@ -60,10 +62,10 @@
 
 | 路径 | 操作步骤 | 适用场景 |
 | --- | --- | --- |
-| **标准两步审批** | 1. （可选）调用 `approval_list_pending` 查看待审批单。<br>2. 用户明确同意后，调用 `approval_approve`（传入 `approval_id`）。<br>3. 携带**完全相同的原业务参数**及 `approval_id` 重试原工具。 | 适合希望把“批准”与“执行”拆分为两条独立审计记录的场景（需 `maintenance` 及以上权限）。 |
+| **标准两步审批** | 1. （可选）调用 `approval_list_pending` 查看待审批单。<br>2. 用户明确同意后，调用 `approval_approve`（传入 `approval_id`）。<br>3. 携带**完全相同的原业务参数**及 `approval_id` 重试原工具。 | 适合希望把“批准”与“执行”拆分为两条独立审计记录的场景（需 `manual` 及以上权限）。 |
 | **微信快捷确认** | 用户明确同意后，直接携带**完全相同的原业务参数**、`approval_id` 与 `confirm_approved: true` 重试原工具。 | 减少微信对话轮次，适合移动端即时运维确认。 |
 
-用户拒绝时，可调用 `approval_reject`（需要 `maintenance` 权限）立即作废审批单，或等待 TTL 自然过期。
+用户拒绝时，可调用 `approval_reject`（需要 `manual` 及以上权限）立即作废审批单，或等待 TTL 自然过期。
 
 ### 4. 微信快捷确认的信任边界（重要）
 
